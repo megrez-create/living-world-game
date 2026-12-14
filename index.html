@@ -74,7 +74,7 @@ function makeCreature(type){return {id:Math.random().toString(36).slice(2,7),typ
 function blocked(x,y,r){return rocks.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+2)}
 function inCover(c){return cover.some(o=>Math.hypot(o.x-c.x,o.y-c.y)<o.r*.78)}
 function lineBlocked(a,b){for(const o of [...rocks,...cover]){const vx=b.x-a.x,vy=b.y-a.y,t=clamp(((o.x-a.x)*vx+(o.y-a.y)*vy)/(vx*vx+vy*vy||1),0,1);if(Math.hypot(a.x+vx*t-o.x,a.y+vy*t-o.y)<o.r*.83)return true}return false}
-function visible(h,p){const d=dist(h,p);if(d>235||lineBlocked(h,p))return false;const ang=Math.atan2(p.y-h.y,p.x-h.x),diff=Math.atan2(Math.sin(ang-h.dir),Math.cos(ang-h.dir));return Math.abs(diff)<.62}
+function visible(h,p){if(p.hidden)return false;const d=dist(h,p);if(d>235||lineBlocked(h,p))return false;const ang=Math.atan2(p.y-h.y,p.x-h.x),diff=Math.atan2(Math.sin(ang-h.dir),Math.cos(ang-h.dir));return Math.abs(diff)<.62}
 function choosePrey(h){let best=null,score=Infinity;for(const c of creatures){if(c.type!=="grazer"||!c.alive)continue;const d=dist(h,c);if(d>260)continue;const s=d+(c.hidden?125:0)+(lineBlocked(h,c)?90:0)+(c===player?8:0);if(s<score){score=s;best=c}}return best}
 function move(c,angle,speed,dt){c.dir=angle;const nx=c.x+Math.cos(angle)*speed*dt,ny=c.y+Math.sin(angle)*speed*dt;if(!blocked(nx,c.y,c.r))c.x=clamp(nx,c.r,W-c.r);if(!blocked(c.x,ny,c.r))c.y=clamp(ny,c.r,H-c.r)}
 function step(dt){
@@ -90,7 +90,7 @@ function step(dt){
   }else if(c!==player){c.think-=dt;if(c.think<=0){c.dir+=rand(-1.5,1.5);c.think=rand(.6,2)}move(c,c.dir,24,dt);if(c.energy<.55){const f=plants.reduce((a,b)=>dist(c,a)<dist(c,b)?a:b,plants[0]);if(f&&dist(c,f)<c.r+f.r+5){c.energy=Math.min(1,c.energy+.18);f.energy=.1}}}
  }
  creatures=creatures.filter(c=>c.alive);
- if(player.alive){player.hidden=inCover(player);player.energy=Math.max(0,player.energy-dt*(player.hidden?.0012:.002));player.stamina=Math.min(1,player.stamina+dt*.12)}
+ if(player.alive){player.hidden=inCover(player);if(stick.pointer!==null&&Math.hypot(stick.x,stick.y)>.12){const a=Math.atan2(stick.y,stick.x);player.dir=a;move(player,a,90*Math.hypot(stick.x,stick.y),dt);player.hidden=inCover(player)}player.energy=Math.max(0,player.energy-dt*(player.hidden?.0012:.002));player.stamina=Math.min(1,player.stamina+dt*.12)}
 }
 function draw(){
  ctx.clearRect(0,0,W,H);const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,"#17201d");g.addColorStop(.55,"#20251d");g.addColorStop(1,"#0c1211");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -119,10 +119,10 @@ function dragMove(e){if(!dragging)return;const r=wrap.getBoundingClientRect(),x=
 function dragEnd(){dragging=null;saveLayout()}
 $("settings-open").addEventListener("click",openSettings);$("close-settings").addEventListener("click",closeSettings);$("edit-layout").addEventListener("click",()=>toggleEdit(!editMode));$("reset-layout").addEventListener("click",()=>{layout=JSON.parse(JSON.stringify(defaults));saveLayout();createSettings();applyLayout()});
 for(const el of [$("joystick"),...document.querySelectorAll(".action")]){el.addEventListener("pointerdown",e=>{if(editMode){e.preventDefault();startDrag(e,el)}});el.addEventListener("pointermove",e=>{if(editMode&&dragging===el)dragMove(e)});el.addEventListener("pointerup",()=>{if(editMode)dragEnd()});el.addEventListener("pointercancel",dragEnd)}
-$("joystick").addEventListener("pointerdown",e=>{if(editMode)return;stick.pointer=e.pointerId;try{$("joystick").setPointerCapture(e.pointerId)}catch(_){}updateStick(e)});$("joystick").addEventListener("pointermove",e=>{if(stick.pointer===e.pointerId&&!editMode)updateStick(e)});function updateStick(e){const r=$("joystick").getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=r.width*.34,n=Math.hypot(dx,dy)||1;stick.x=dx/Math.max(m,n);stick.y=dy/Math.max(m,n);$("stick").style.transform="translate("+stick.x*85+"%,"+stick.y*85+"%)";if(player&&Math.hypot(stick.x,stick.y)>.12){player.dir=Math.atan2(stick.y,stick.x);move(player,player.dir,90,1/60);player.hidden=false}}
+$("joystick").addEventListener("pointerdown",e=>{if(editMode)return;stick.pointer=e.pointerId;try{$("joystick").setPointerCapture(e.pointerId)}catch(_){}updateStick(e)});$("joystick").addEventListener("pointermove",e=>{if(stick.pointer===e.pointerId&&!editMode)updateStick(e)});function updateStick(e){const r=$("joystick").getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=r.width*.34,n=Math.hypot(dx,dy)||1;stick.x=dx/Math.max(m,n);stick.y=dy/Math.max(m,n);$("stick").style.transform="translate("+stick.x*85+"%,"+stick.y*85+"%)"}
 function releaseStick(e){if(stick.pointer===e.pointerId){stick.pointer=null;stick.x=0;stick.y=0;$("stick").style.transform="translate(0,0)"}}
 $("joystick").addEventListener("pointerup",releaseStick);$("joystick").addEventListener("pointercancel",releaseStick);
-canvas.addEventListener("pointerdown",e=>{if(settingsOpen||editMode)return;const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const c=creatures.filter(c=>c.type==="grazer").sort((a,b)=>dist(a,{x,y})-dist(b,{x,y}))[0];if(c&&dist(c,{x,y})<28){player=c; $("message").textContent=c===player?"操作対象を選択中":"個体を観察中"}})
+
 function loop(t){const dt=Math.min((t-last)/1000||0,.04);last=t;if(!paused)step(dt);draw();requestAnimationFrame(loop)}
 window.addEventListener("resize",()=>{resize();makeWorld()});document.addEventListener("contextmenu",e=>e.preventDefault());buildActions();resize();makeWorld();applyLayout();requestAnimationFrame(loop);
 })();
