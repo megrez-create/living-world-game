@@ -29,7 +29,7 @@ canvas{width:100%;height:100%;display:block}
 </style></head><body><div id="stage"><canvas id="world"></canvas>
 <div id="top"><div class="brand">LIVING WORLD<br><span style="opacity:.65">FIELD ARCHIVE · 03</span></div><div class="stats" id="stats">生存個体 —<br>確認種 —</div></div>
 <div id="tagline">観測者は介入しない。世界は進み続ける。</div>
-<div id="bottom"><div class="pill" id="weather">環境記録 · 薄暮</div><div id="tools"><button class="tool" id="follow">個体追跡</button><button class="tool" id="bookOpen">生物図鑑</button></div></div>
+<div id="bottom"><div class="pill" id="weather">環境記録 · 薄暮</div><div id="tools"><button class="tool" id="bookOpen">生物図鑑</button></div></div>
 <div id="inspect"><button class="close" id="inspectClose">×</button><div class="meta" id="inspectClass">個体記録</div><h3 id="inspectName">---</h3><div class="meta" id="inspectMeta"></div><div class="desc" id="inspectDesc"></div></div>
 <div id="book"><div id="bookHead"><div><h2>FIELD ENCYCLOPEDIA</h2><div class="sub">観測された種と、世界に残された進化の記録</div></div><button id="bookClose">閉じる</button></div><div class="sub" id="bookCount"></div><div id="entries"></div><div id="timeline"></div></div>
 <div id="notice"></div></div>
@@ -37,7 +37,7 @@ canvas{width:100%;height:100%;display:block}
 (()=>{
 'use strict';
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d'),stage=document.getElementById('stage');
-let W=900,H=500,D=1,last=0,worldTime=0,camera=0,followId=null,selected=null,noticeTimer=0;
+let W=900,H=500,D=1,last=0,worldTime=0,camera=0,selected=null,noticeTimer=0;
 const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 function resize(){W=stage.clientWidth;H=stage.clientHeight;D=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0)}
 addEventListener('resize',resize);resize();
@@ -50,35 +50,46 @@ const species={
  hunter:{name:'裂冠の追跡種',kind:'小型捕食者',size:1.08,speed:48,diet:'肉食（微小生物・幼体）',dietType:'carnivore',prey:['skitter','crawler'],threats:['brute'],aggression:.56,attack:.52,defense:.24,life:390,reproRate:.62,habitat:'水辺・湿地',colour:'#a96b7b',dark:'#382431',pink:'#df83a4',form:5,desc:'小型の獲物を狙う捕食者。大型種には弱く、狭い湿地や岩陰を移動する。'},
  jelly:{name:'浮遊膜の漂流種',kind:'浮遊性草食種',size:1.18,speed:15,diet:'草食（浮遊胞子）',dietType:'herbivore',prey:[],threats:['stalker'],aggression:.02,attack:0,defense:.12,life:330,reproRate:.72,habitat:'開けた空間',colour:'#d4c0c1',dark:'#62485e',pink:'#d56e9c',form:6,desc:'薄い膜を脈動させて浮遊し、空中の胞子を取り込む。攻撃性はほぼなく、開けた空間を漂う。'}
 };
-const worldWidth=7200,platforms=[{x:-200,y:.79,w:920},{x:720,y:.7,w:540},{x:1280,y:.82,w:820},{x:2130,y:.73,w:570},{x:2730,y:.84,w:800},{x:3560,y:.69,w:560},{x:4150,y:.81,w:870},{x:5050,y:.72,w:610},{x:5700,y:.83,w:1700}];
-function floorAt(x){let y=H*.86;for(const p of platforms)if(x>=p.x&&x<=p.x+p.w)y=Math.min(y,H*p.y);return y}
+const worldWidth=Infinity,initialHabitatWidth=7200,CHUNK=800,platforms=[],generatedChunks=new Set(),biomeByRegion={};
+const BIOMES=[{id:'fungal',name:'菌糸樹林',temp:18,moisture:.88,food:1.25,sky:'#9b7c8a',ground:'#443440'},{id:'marsh',name:'沈泥湿原',temp:22,moisture:1,food:1.12,sky:'#87918b',ground:'#39443e'},{id:'basalt',name:'黒色岩地帯',temp:27,moisture:.24,food:.48,sky:'#a17b76',ground:'#393039'},{id:'cold',name:'冷涼岩峰',temp:4,moisture:.42,food:.62,sky:'#9aa0a8',ground:'#42434c'},{id:'overgrown',name:'過密植生帯',temp:24,moisture:.76,food:1.5,sky:'#858c70',ground:'#384136'},{id:'cavern',name:'洞窟群',temp:13,moisture:.66,food:.78,sky:'#716b7d',ground:'#302b38'}];
+function hashNum(n){let x=Math.imul((n|0)^0x45d9f3b,0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return ((x^(x>>>16))>>>0)/4294967295}
+function seeded(seed){let s=seed|0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
+function biomeForChunk(index){const region=Math.floor(index/4);if(!biomeByRegion[region])biomeByRegion[region]=BIOMES[Math.floor(hashNum(region+1837)*BIOMES.length)];return biomeByRegion[region]}
+function ensureChunk(index){if(generatedChunks.has(index))return;generatedChunks.add(index);const rng=seeded(index+981723),biome=biomeForChunk(index),x=index*CHUNK,y=clamp(.72+(rng()-.5)*.2+(biome.id==='marsh'?.08:biome.id==='cold'?.02:0),.58,.88);platforms.push({x,y,w:CHUNK,biome:biome.id,main:true});for(let i=0,n=Math.floor(7+biome.food*9);i<n;i++){const px=x+35+rng()*(CHUNK-70);plants.push({x:px,y:H*y-rng()*5,energy:.3+rng()*.7,kind:rng()<.34?'fungus':'moss',phase:rng()*TAU,biome:biome.id})}}
+function ensureWorldAround(x){const center=Math.floor(x/CHUNK);for(let i=center-2;i<=center+2;i++)ensureChunk(i)}
+function biomeAt(x){ensureWorldAround(x);return biomeForChunk(Math.floor(x/CHUNK))}
+function seasonInfo(){const day=worldTime/600,yearDay=day%120,idx=Math.floor(yearDay/30);return {name:['春','夏','秋','冬'][idx],index:idx,day:Math.floor(day),year:Math.floor(day/120)+1,progress:(yearDay%30)/30}}
+function climateAt(x){const b=biomeAt(x),s=seasonInfo();return {biome:b,temp:b.temp+[3,11,-2,-13][s.index],moisture:clamp(b.moisture+[.12,-.2,.04,-.12][s.index],0,1),food:b.food}}
+function floorAt(x){ensureWorldAround(x);const p=platforms.find(p=>p.main&&x>=p.x&&x<p.x+p.w);return p?H*p.y:H*.82}
 let nextId=1,creatures=[],plants=[],history=[],known=new Set(),speciesMeta={};
 function register(type,reason='初回観測'){if(!species[type])return;const first=!known.has(type);known.add(type);speciesMeta[type]??={first:Math.floor(worldTime),reason,generations:0};if(first)toast('新しい種を記録：'+species[type].name)}
-function make(type,x,y,genes={}){const d=species[type];const o={id:nextId++,type,x,y,vx:rand(-5,5),vy:0,dir:Math.random()<.5?-1:1,age:rand(0,80),energy:rand(.58,.98),hunger:rand(.05,.45),phase:rand(0,TAU),traits:{speed:genes.speed??rand(.8,1.2),size:genes.size??rand(.85,1.15),sense:genes.sense??rand(.7,1.3),aggression:genes.aggression??rand(.2,.8),metabolism:genes.metabolism??rand(.8,1.2)},repro:rand(45,110),mature:rand(65,100),cooldown:0,alive:true,offspring:0};creatures.push(o);register(type);return o}
-const seedCounts={grazer:9,brute:3,stalker:2,crawler:7,skitter:12,hunter:3,jelly:4};for(const [t,n] of Object.entries(seedCounts)){for(let i=0;i<n;i++){const x=rand(120,worldWidth-120);make(t,x,floorAt(x)-18)}}
-for(let i=0;i<120;i++){const x=rand(0,worldWidth);plants.push({x,y:floorAt(x)-rand(1,8),energy:rand(.35,1),kind:Math.random()<.3?'fungus':'moss',phase:rand(0,TAU)})}
-const SAVE_KEY='living-world-observation-v1';
-function restoreWorld(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const save=JSON.parse(raw);if(!save||save.version!==1)return;
+function make(type,x,y,genes={}){const d=species[type];ensureWorldAround(x);const o={id:nextId++,type,x,y,vx:rand(-5,5),vy:0,dir:Math.random()<.5?-1:1,age:rand(0,80),energy:rand(.58,.98),hunger:rand(.05,.45),phase:rand(0,TAU),traits:{speed:genes.speed??rand(.8,1.2),size:genes.size??rand(.85,1.15),sense:genes.sense??rand(.7,1.3),aggression:genes.aggression??rand(.2,.8),metabolism:genes.metabolism??rand(.8,1.2),tempAdapt:genes.tempAdapt??rand(-.2,.2),wetAdapt:genes.wetAdapt??rand(-.2,.2)},repro:rand(45,110),mature:rand(65,100),cooldown:0,alive:true,offspring:0};creatures.push(o);register(type);return o}
+const seedCounts={grazer:9,brute:3,stalker:2,crawler:7,skitter:12,hunter:3,jelly:4};for(const [t,n] of Object.entries(seedCounts)){for(let i=0;i<n;i++){const x=rand(120,initialHabitatWidth-120);make(t,x,floorAt(x)-18)}}
+for(let i=-1;i<=Math.ceil(initialHabitatWidth/CHUNK);i++)ensureChunk(i);
+const SAVE_KEY='living-world-observation-v2';
+let offlineElapsed=0,lastSavedAt=Date.now();
+function restoreWorld(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const save=JSON.parse(raw);if(!save||save.version!==2)return;lastSavedAt=save.savedAt||Date.now();offlineElapsed=clamp((Date.now()-lastSavedAt)/1000,0,86400);
  if(save.species)for(const [k,v] of Object.entries(save.species))if(!species[k])species[k]=v;
  if(Array.isArray(save.creatures)&&save.creatures.length){creatures=save.creatures.filter(o=>species[o.type]);nextId=save.nextId||Math.max(1,...creatures.map(o=>o.id))+1}
+ if(Array.isArray(save.chunks)){for(const i of save.chunks)ensureChunk(i)}
  if(Array.isArray(save.plants)&&save.plants.length)plants=save.plants;
  if(Array.isArray(save.known))known=new Set(save.known.filter(k=>species[k]));
  if(save.speciesMeta)speciesMeta=save.speciesMeta;
  if(Array.isArray(save.history))history=save.history.slice(0,80);
  if(Number.isFinite(save.worldTime))worldTime=save.worldTime;
  }catch(e){console.warn('Archive restore failed',e)}}
-function saveWorld(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,worldTime,nextId,creatures,plants,species,known:[...known],speciesMeta,history:history.slice(0,80)}))}catch(e){console.warn('Archive save failed',e)}}
+function saveWorld(){try{lastSavedAt=Date.now();localStorage.setItem(SAVE_KEY,JSON.stringify({version:2,savedAt:lastSavedAt,worldTime,nextId,creatures,plants,species,known:[...known],speciesMeta,history:history.slice(0,80),chunks:[...generatedChunks]}))}catch(e){console.warn('Archive save failed',e)}}
 restoreWorld();
 let saveClock=0,balanceClock=0;const balanceScale={};const targetPopulation={grazer:9,brute:3,stalker:2,crawler:7,skitter:12,hunter:3,jelly:4};
 function toast(t){const el=document.getElementById('notice');el.textContent=t;el.style.opacity=1;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.style.opacity=0,2200)}
 function record(event){history.unshift({time:Math.floor(worldTime),event});if(history.length>80)history.length=80}
-function spawnPlant(){if(plants.length<170){const x=rand(0,worldWidth);plants.push({x,y:floorAt(x)-4,energy:.2,kind:Math.random()<.35?'fungus':'moss',phase:rand(0,TAU)})}}
+function spawnPlant(){if(plants.length<900){const x=camera+rand(-W*.3,W*1.3);ensureWorldAround(x);const c=climateAt(x);plants.push({x,y:floorAt(x)-4,energy:.2,kind:Math.random()<.35?'fungus':'moss',phase:rand(0,TAU),biome:c.biome.id})}}
 function nearestPlant(o){let best=null,bd=1e9;for(const p of plants){const d=Math.abs(p.x-o.x);if(d<bd&&d<170&&p.energy>.18){best=p;bd=d}}return best}
 function update(dt){
- worldTime+=dt;balanceClock+=dt;if(balanceClock>=45){balanceClock=0;for(const [type,target] of Object.entries(targetPopulation)){const count=creatures.filter(c=>c.alive&&c.type===type).length;const ratio=count/Math.max(1,target);const next=clamp(1+(1-ratio)*.18,.78,1.28);if(Math.abs((balanceScale[type]||1)-next)>.08){balanceScale[type]=next;record(species[type].name+' の繁殖条件を生態系に合わせて微調整');}}}
- for(const p of plants){p.energy=clamp(p.energy+dt*.006,0,1);p.phase+=dt}
- if(Math.random()<dt*.18)spawnPlant();
- for(const o of creatures){if(!o.alive)continue;const d=species[o.type];o.age+=dt;o.hunger=clamp(o.hunger+dt*.008*o.traits.metabolism,0,1);o.energy=clamp(o.energy-dt*(.0015+.001*o.traits.metabolism),0,1);o.repro-=dt;o.cooldown=Math.max(0,o.cooldown-dt);o.phase+=dt*(o.type==='skitter'?4:1.5);
+ worldTime+=dt;const dayStep=dt/600,moveDt=Math.min(dt,1);balanceClock+=dayStep;if(balanceClock>=45){balanceClock=0;for(const [type,target] of Object.entries(targetPopulation)){const count=creatures.filter(c=>c.alive&&c.type===type).length;const ratio=count/Math.max(1,target);const next=clamp(1+(1-ratio)*.18,.78,1.28);if(Math.abs((balanceScale[type]||1)-next)>.08){balanceScale[type]=next;record(species[type].name+' の繁殖条件を生態系に合わせて微調整');}}}
+ for(const p of plants){const climate=climateAt(p.x),season=seasonInfo(),growth=.0045*climate.food*(climate.moisture<.25?.25:climate.moisture<.45?.6:1)*(season.index===3?.55:season.index===1?.82:1);p.energy=clamp(p.energy+dayStep*growth,0,1);p.phase+=dt}
+ if(Math.random()<dayStep*.18)spawnPlant();
+ for(const o of creatures){if(!o.alive)continue;const d=species[o.type];o.age+=dayStep;o.hunger=clamp(o.hunger+dayStep*.075*o.traits.metabolism,0,1);const climate=climateAt(o.x),pref={grazer:17,brute:20,stalker:19,crawler:15,skitter:21,hunter:23,jelly:18}[o.type]??18,moisturePref={grazer:.75,brute:.45,stalker:.58,crawler:.88,skitter:.7,hunter:.8,jelly:.62}[o.type]??.6,tempStress=Math.max(0,Math.abs(climate.temp+o.traits.tempAdapt*8-pref)-17)/17,wetStress=Math.max(0,Math.abs(climate.moisture+o.traits.wetAdapt*.3-moisturePref)-.55)/.55,stress=clamp(tempStress+wetStress,0,1.5);o.energy=clamp(o.energy-dayStep*(.012+.009*o.traits.metabolism+stress*.018),0,1);o.repro-=dayStep;o.cooldown=Math.max(0,o.cooldown-dayStep);o.phase+=dt*(o.type==='skitter'?4:1.5);
   let target=null,threat=null,nearest=1e9;
   for(const other of creatures){if(other===o||!other.alive)continue;const dx=other.x-o.x,dist=Math.abs(dx);if(dist>210)continue;
    if(d.prey.includes(other.type)&&dist<nearest){nearest=dist;target=other}
@@ -89,18 +100,18 @@ function update(dt){
   else if(target&&o.hunger>.35){desire=Math.sign(target.x-o.x)*(0.55+d.aggression*.75);if(Math.abs(target.x-o.x)<22&&Math.random()<d.attack*.045){target.alive=false;o.hunger=0;o.energy=clamp(o.energy+.24,0,1);record(species[o.type].name+' が '+species[target.type].name+' を捕食');}}
   else if(o.hunger>.25&&d.dietType!=='carnivore'){const p=nearestPlant(o);if(p){desire=Math.sign(p.x-o.x)*.7;if(Math.abs(p.x-o.x)<14){p.energy=clamp(p.energy-.25,0,1);o.hunger=clamp(o.hunger-.24,0,1);o.energy=clamp(o.energy+.09,0,1)}}}
   const homePull=Math.abs(o.x-(o.homeX??o.x));if(homePull>500)desire=-Math.sign(o.x-(o.homeX??o.x))*.4;
-  o.vx+=desire*d.speed*o.traits.speed*dt;o.vx*=Math.pow(.035,dt);o.vx=clamp(o.vx,-d.speed*o.traits.speed,d.speed*o.traits.speed);o.x=clamp(o.x+o.vx*dt,0,worldWidth);if(Math.abs(o.vx)>1)o.dir=Math.sign(o.vx);
-  const ground=floorAt(o.x);if(o.type==='jelly'){o.y=mix(o.y,ground-95-Math.sin(worldTime*.8+o.phase)*26,dt*.7)}else{o.y=mix(o.y,ground-14,dt*3)}
+  o.vx+=desire*d.speed*o.traits.speed*moveDt;o.vx*=Math.pow(.035,moveDt);o.vx=clamp(o.vx,-d.speed*o.traits.speed,d.speed*o.traits.speed);o.x+=o.vx*moveDt;ensureWorldAround(o.x);if(Math.abs(o.vx)>1)o.dir=Math.sign(o.vx);
+  const ground=floorAt(o.x);if(o.type==='jelly'){o.y=mix(o.y,ground-95-Math.sin(worldTime*.8+o.phase)*26,moveDt*.7)}else{o.y=mix(o.y,ground-14,moveDt*3)}
   if(o.age>d.life||o.energy<=.01){o.alive=false;record(species[o.type].name+' の個体が消失');}
   if(o.repro<=0&&o.age>o.mature&&o.energy>.68&&o.hunger<.35&&o.cooldown<=0){
    const mate=creatures.find(m=>m!==o&&m.alive&&m.type===o.type&&Math.abs(m.x-o.x)<55&&m.age>m.mature&&m.energy>.55&&m.cooldown<=0);
-   if(mate&&creatures.filter(c=>c.alive).length<105){const genes={};for(const k of Object.keys(o.traits)){const v=(o.traits[k]+mate.traits[k])/2;genes[k]=clamp(v+rand(-.09,.09),.55,1.55)}const child=make(o.type,o.x+rand(-15,15),o.y,genes);child.age=0;o.cooldown=mate.cooldown=100/Math.max(.25,d.reproRate*(balanceScale[o.type]||1));o.offspring++;mate.offspring++;record(species[o.type].name+' が繁殖');}
+   if(mate&&creatures.filter(c=>c.alive).length<105){const genes={};for(const k of Object.keys(o.traits)){const v=(o.traits[k]+mate.traits[k])/2;genes[k]=clamp(v+rand(-.09,.09),k==='tempAdapt'||k==='wetAdapt'?-.8:.55,k==='tempAdapt'||k==='wetAdapt'?.8:1.55)}const child=make(o.type,o.x+rand(-15,15),o.y,genes);child.age=0;o.cooldown=mate.cooldown=100/Math.max(.25,d.reproRate*(balanceScale[o.type]||1));o.offspring++;mate.offspring++;record(species[o.type].name+' が繁殖');}
    else o.repro=rand(15,35);
   }
  }
  creatures=creatures.filter(o=>o.alive||o===selected);
  // Mutation and speciation: persistent inherited traits drift under ecological pressure.
- if(Math.random()<dt*.035&&creatures.filter(o=>o.alive).length>25&&creatures.filter(o=>o.alive).length<105){
+ if(Math.random()<dayStep*.0008&&creatures.filter(o=>o.alive).length>25&&creatures.filter(o=>o.alive).length<105){
   const candidates=creatures.filter(o=>o.alive&&o.age>90&&o.offspring>0);if(candidates.length){const parent=candidates[Math.floor(Math.random()*candidates.length)],newType='variant'+(Object.keys(species).filter(k=>k.startsWith('variant')).length+1);
    if(!species[newType]&&Object.keys(species).filter(k=>k.startsWith('variant')).length<18){
     const base=species[parent.type],shift=rand(-1,1),palette=['#806174','#b58c87','#594c65','#a77b91','#70616b'];
@@ -109,6 +120,7 @@ function update(dt){
   }
  }
 }
+function applyOfflineCatchup(){if(offlineElapsed<2)return;const elapsed=offlineElapsed,steps=Math.ceil(elapsed/60),step=elapsed/steps;for(let i=0;i<steps;i++)update(step);record('休止中の経過時間を反映：'+Math.floor(elapsed/3600)+'時間');saveWorld();toast('休止中の時間 '+Math.floor(elapsed/3600)+'時間を反映しました')}
 function blob(points,fill,stroke=null,lw=1){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++){const p=points[i],q=points[(i+1)%points.length];ctx.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
 
 const spriteFiles=[];
@@ -135,24 +147,25 @@ function paint(o,t){
  for(let i=0;i<7;i++){const x=rand(-15,15)*sc,y=rand(-6,6)*sc;ctx.fillStyle=i%2?'#e4b6b044':'#21151d88';ctx.beginPath();ctx.ellipse(x,y,rand(1,3)*sc,rand(.6,1.8)*sc,rand(-1,1),0,TAU);ctx.fill()}
  ctx.restore();
 }
-function backdrop(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#c09b98');g.addColorStop(.55,'#806875');g.addColorStop(1,'#362d39');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);for(let i=0;i<20;i++){const x=(i*127-camera*.15)%(W+120)-60,y=40+(i*47)%Math.floor(H*.5),r=65+(i%4)*28;const q=ctx.createRadialGradient(x,y,1,x,y,r);q.addColorStop(0,'#e2c1ae28');q.addColorStop(1,'#49384800');ctx.fillStyle=q;ctx.fillRect(x-r,y-r,r*2,r*2)}
+function backdrop(){const currentBiome=climateAt(camera+W*.5).biome;const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,currentBiome.sky);g.addColorStop(.55,'#806875');g.addColorStop(1,'#362d39');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);for(let i=0;i<20;i++){const x=(i*127-camera*.15)%(W+120)-60,y=40+(i*47)%Math.floor(H*.5),r=65+(i%4)*28;const q=ctx.createRadialGradient(x,y,1,x,y,r);q.addColorStop(0,'#e2c1ae28');q.addColorStop(1,'#49384800');ctx.fillStyle=q;ctx.fillRect(x-r,y-r,r*2,r*2)}
  for(let i=0;i<25;i++){const x=(i*103-camera*.25)%(W+100)-50,h=90+(i*31)%150;ctx.fillStyle='#332a383d';ctx.fillRect(x,H*.7-h,22+(i%4)*9,h)}}
-function terrain(){for(const p of platforms){const x=p.x-camera;if(x>W||x+p.w<0)continue;const y=H*p.y;const gr=ctx.createLinearGradient(0,y,0,H);gr.addColorStop(0,'#63505a');gr.addColorStop(.18,'#3c303b');gr.addColorStop(1,'#211d26');ctx.fillStyle=gr;ctx.fillRect(x,y,p.w,H-y);ctx.fillStyle='#a17b7c';ctx.fillRect(x,y,p.w,3);for(let k=0;k<p.w;k+=32){ctx.fillStyle='#b18b8b33';ctx.fillRect(x+k,y-3,2,4)}}
+function terrain(){for(const p of platforms){const x=p.x-camera;if(x>W||x+p.w<0)continue;const y=H*p.y;const biome=BIOMES.find(b=>b.id===p.biome)||BIOMES[0];const gr=ctx.createLinearGradient(0,y,0,H);gr.addColorStop(0,biome.ground);gr.addColorStop(.18,'#3c303b');gr.addColorStop(1,'#211d26');ctx.fillStyle=gr;ctx.fillRect(x,y,p.w,H-y);ctx.fillStyle='#a17b7c';ctx.fillRect(x,y,p.w,3);for(let k=0;k<p.w;k+=32){ctx.fillStyle='#b18b8b33';ctx.fillRect(x+k,y-3,2,4)}}
  for(const p of plants){const x=p.x-camera;if(x< -20||x>W+20||p.energy<.15)continue;ctx.strokeStyle=p.kind==='fungus'?'#9b6c8c':'#8d776f';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,p.y);ctx.quadraticCurveTo(x-4,p.y-10,x+Math.sin(p.phase)*4,p.y-17-p.energy*7);ctx.stroke();ctx.fillStyle=p.kind==='fungus'?'#d2a5b0':'#b5a18b';ctx.beginPath();ctx.ellipse(x+Math.sin(p.phase)*4,p.y-18-p.energy*7,3,2,0,0,TAU);ctx.fill()}}
 function draw(){backdrop();terrain();const visible=creatures.filter(o=>o.x>camera-90&&o.x<camera+W+90).sort((a,b)=>a.y-b.y);for(const o of visible)paint(o,worldTime);if(selected&&selected.alive){ctx.strokeStyle='#f2c4d4aa';ctx.lineWidth=1;ctx.beginPath();ctx.arc(selected.x-camera,selected.y-25,selected.type==='brute'?42:27,0,TAU);ctx.stroke()}
  document.getElementById('stats').innerHTML='生存個体 '+creatures.filter(o=>o.alive).length+'<br>確認種 '+known.size+' / '+Object.keys(species).length;
- const phase=['薄暮','夜間','明け方','昼光'][Math.floor((worldTime%240)/60)];document.getElementById('weather').textContent='環境記録 · '+phase+' · '+Math.floor(worldTime/60)+'分経過';
+ const season=seasonInfo(),cl=climateAt(camera+W*.5);document.getElementById('weather').textContent='環境記録 · '+season.name+' · '+cl.biome.name+' · '+Math.round(cl.temp)+'℃ · '+season.year+'年';
 }
 function openInspect(o){selected=o;document.getElementById('inspect').classList.add('show');const d=species[o.type];document.getElementById('inspectClass').textContent='INDIVIDUAL RECORD · #'+o.id;document.getElementById('inspectName').textContent=d.name;document.getElementById('inspectMeta').innerHTML='分類：'+d.kind+'<br>年齢：'+Math.floor(o.age)+' / '+d.life+'<br>体格：'+(d.size*o.traits.size).toFixed(2)+'<br>空腹度：'+Math.round(o.hunger*100)+'%<br>生息環境：'+d.habitat+'<br>食性：'+d.diet+'<br>子孫数：'+o.offspring;document.getElementById('inspectDesc').textContent=d.desc}
 function openBook(){const root=document.getElementById('entries');root.innerHTML='';const keys=Object.keys(species);for(const k of keys){const d=species[k],knownIt=known.has(k),m=speciesMeta[k]||{};const el=document.createElement('div');el.className='entry'+(knownIt?'':' locked');const art=knownIt?'<div style="height:54px;margin:3px 0 8px;background:radial-gradient(ellipse,#76546355,transparent 70%);border-bottom:1px solid #594653"></div>':'';el.innerHTML=art+'<strong>'+(knownIt?d.name:'？？？ 未確認種')+'</strong><small>'+(knownIt?'分類：'+d.kind+'<br>食性：'+d.diet+'<br>生息地：'+d.habitat+'<br>記録世代：'+(m.generations||0):'まだ観測記録がありません。')+'</small>';root.appendChild(el)}
  document.getElementById('bookCount').textContent='登録 '+known.size+' 種 · 未確認 '+(keys.length-known.size)+' 種';
  document.getElementById('timeline').innerHTML='<b>EVOLUTION / FIELD LOG</b><br>'+history.slice(0,22).map(h=>'['+Math.floor(h.time/60)+'m '+(h.time%60)+'s] '+h.event).join('<br>');document.getElementById('book').classList.add('show')}
-function pick(x,y){let best=null,bd=1e9;for(const o of creatures){if(!o.alive)continue;const dx=o.x-camera-x,dy=o.y-y,dist=dx*dx+dy*dy;if(dist<bd&&dist<1900){best=o;bd=dist}}if(best){openInspect(best);followId=null}}
+function pick(x,y){let best=null,bd=1e9;for(const o of creatures){if(!o.alive)continue;const dx=o.x-camera-x,dy=o.y-y,dist=dx*dx+dy*dy;if(dist<bd&&dist<1900){best=o;bd=dist}}if(best){openInspect(best);}}
 canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;canvas.setPointerCapture(e.pointerId);canvas._drag={x:e.clientX,last:x,moved:false,start:y}});
-canvas.addEventListener('pointermove',e=>{const q=canvas._drag;if(!q)return;const dx=e.clientX-q.x;if(Math.abs(dx)>5)q.moved=true;if(q.moved){camera=clamp(camera-dx*(W/(canvas.getBoundingClientRect().width)),0,worldWidth-W);q.x=e.clientX}});
+canvas.addEventListener('pointermove',e=>{const q=canvas._drag;if(!q)return;const dx=e.clientX-q.x;if(Math.abs(dx)>5)q.moved=true;if(q.moved){camera=camera-dx*(W/(canvas.getBoundingClientRect().width));q.x=e.clientX}});
 canvas.addEventListener('pointerup',e=>{const q=canvas._drag;if(q&&!q.moved){const r=canvas.getBoundingClientRect();pick((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H)}canvas._drag=null});
 document.getElementById('bookOpen').onclick=openBook;document.getElementById('bookClose').onclick=()=>document.getElementById('book').classList.remove('show');document.getElementById('inspectClose').onclick=()=>{document.getElementById('inspect').classList.remove('show');selected=null};
-document.getElementById('follow').onclick=()=>{if(selected&&selected.alive){followId=followId===selected.id?null:selected.id;toast(followId?'個体を追跡中':'追跡を解除')}else toast('生物をタップして個体を選択')};
-function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);saveClock+=dt;if(saveClock>8){saveWorld();saveClock=0}if(followId!==null){const o=creatures.find(c=>c.id===followId&&c.alive);if(o)camera=mix(camera,clamp(o.x-W*.48,0,worldWidth-W),dt*2);else followId=null}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);saveClock+=dt;if(saveClock>8){saveWorld();saveClock=0}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+applyOfflineCatchup();
 })();
 </script></body></html>
