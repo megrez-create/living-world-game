@@ -19,13 +19,16 @@
 - Regional population tracking, geographic isolation and lineage divergence.
 - Procedural creature silhouettes and trait-driven visual details.
 - Field encyclopedia with discovered species, population counts, regional soil/water summaries, food-web links, lineage records and extinction history.
-- Persistent local saves and bounded offline catch-up.
+- Persistent local saves, bounded offline catch-up, and chunk sleeping: distant regions are archived and removed from active arrays, then restored when approached.
+- Sleeping-region catch-up applies a coarse elapsed-time pass to creature condition/energy/age, plant growth and detritus decay.
 
 ## Important implementation limits
 
 - The world is procedurally unbounded in the horizontal direction, but the browser still has finite memory and processing capacity.
 - The current flora population is capped at 900, detritus at 1,200 records and the mycelial network at 500 patches. These are performance limits, not unlimited biological populations.
-- Regional ledgers are observational summaries; they are not yet a complete coarse-grained simulation of distant populations. World chunks and entities are not yet fully reclaimed, so very long sessions can still accumulate memory.
+- Chunk sleeping reduces active memory and update work, but archived regions are not a full continuously running ecosystem. Distant creatures do not perform detailed movement, hunting, learning or reproduction while asleep; they receive a simplified catch-up when the region is loaded again.
+- The archive currently retains up to 1,600 chunk records and prunes excess dormant records by cleaning expired entities. This is a safety bound, not a guarantee of infinite historical detail.
+- Region ledgers are observational summaries, not a full coarse-grained population simulator. A true always-on world still requires a continuously running backend.
 - Rivers, lakes and caves are simplified ecological/visual systems, not full fluid dynamics or navigable multi-level terrain. The mycelial network is also a simplified local nutrient-exchange model, not a biologically complete fungal network.
 - Extinction records are generated from observed species reaching zero living individuals; they do not yet model resurrection or spontaneous reappearance of an extinct lineage.
 - Offline progress is simulated when the page is reopened; browser JavaScript does not continue executing while the app is closed. Catch-up is capped at 24 hours.
