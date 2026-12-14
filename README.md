@@ -27,7 +27,7 @@
 - The world is procedurally unbounded in the horizontal direction, but the browser still has finite memory and processing capacity.
 - The current flora population is capped at 900, detritus at 1,200 records and the mycelial network at 500 patches. These are performance limits, not unlimited biological populations.
 - Chunk sleeping reduces active memory and update work, but archived regions are not a full continuously running ecosystem. Distant creatures do not perform detailed movement, hunting, learning or reproduction while asleep; they receive a simplified catch-up when the region is loaded again.
-- The archive currently retains up to 1,600 chunk records and prunes excess dormant records by cleaning expired entities. This is a safety bound, not a guarantee of infinite historical detail.
+- When dormant archives exceed 1,600 records, the system cleans expired or depleted entities from older archives. Archive metadata and platform state are retained, so the number of chunk records itself is not yet strictly capped.
 - Region ledgers are observational summaries, not a full coarse-grained population simulator. A true always-on world still requires a continuously running backend.
 - Rivers, lakes and caves are simplified ecological/visual systems, not full fluid dynamics or navigable multi-level terrain. The mycelial network is also a simplified local nutrient-exchange model, not a biologically complete fungal network.
 - Extinction records are generated from observed species reaching zero living individuals; they do not yet model resurrection or spontaneous reappearance of an extinct lineage.
