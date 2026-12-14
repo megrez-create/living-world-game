@@ -60,7 +60,7 @@ for(let i=0;i<120;i++){const x=rand(0,worldWidth);plants.push({x,y:floorAt(x)-ra
 const SAVE_KEY='living-world-observation-v1';
 function restoreWorld(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const save=JSON.parse(raw);if(!save||save.version!==1)return;
  if(save.species)for(const [k,v] of Object.entries(save.species))if(!species[k])species[k]=v;
- if(Array.isArray(save.creatures)&&save.creatures.length){creatures=save.creatures;nextId=save.nextId||Math.max(...creatures.map(o=>o.id))+1}
+ if(Array.isArray(save.creatures)&&save.creatures.length){creatures=save.creatures.filter(o=>species[o.type]);nextId=save.nextId||Math.max(1,...creatures.map(o=>o.id))+1}
  if(Array.isArray(save.plants)&&save.plants.length)plants=save.plants;
  if(Array.isArray(save.known))known=new Set(save.known.filter(k=>species[k]));
  if(save.speciesMeta)speciesMeta=save.speciesMeta;
@@ -69,13 +69,13 @@ function restoreWorld(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)ret
  }catch(e){console.warn('Archive restore failed',e)}}
 function saveWorld(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,worldTime,nextId,creatures,plants,species,known:[...known],speciesMeta,history:history.slice(0,80)}))}catch(e){console.warn('Archive save failed',e)}}
 restoreWorld();
-let saveClock=0;
+let saveClock=0,balanceClock=0;const balanceScale={};const targetPopulation={grazer:9,brute:3,stalker:2,crawler:7,skitter:12,hunter:3,jelly:4};
 function toast(t){const el=document.getElementById('notice');el.textContent=t;el.style.opacity=1;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.style.opacity=0,2200)}
 function record(event){history.unshift({time:Math.floor(worldTime),event});if(history.length>80)history.length=80}
 function spawnPlant(){if(plants.length<170){const x=rand(0,worldWidth);plants.push({x,y:floorAt(x)-4,energy:.2,kind:Math.random()<.35?'fungus':'moss',phase:rand(0,TAU)})}}
 function nearestPlant(o){let best=null,bd=1e9;for(const p of plants){const d=Math.abs(p.x-o.x);if(d<bd&&d<170&&p.energy>.18){best=p;bd=d}}return best}
 function update(dt){
- worldTime+=dt;
+ worldTime+=dt;balanceClock+=dt;if(balanceClock>=45){balanceClock=0;for(const [type,target] of Object.entries(targetPopulation)){const count=creatures.filter(c=>c.alive&&c.type===type).length;const ratio=count/Math.max(1,target);const next=clamp(1+(1-ratio)*.18,.78,1.28);if(Math.abs((balanceScale[type]||1)-next)>.08){balanceScale[type]=next;record(species[type].name+' の繁殖条件を生態系に合わせて微調整');}}}
  for(const p of plants){p.energy=clamp(p.energy+dt*.006,0,1);p.phase+=dt}
  if(Math.random()<dt*.18)spawnPlant();
  for(const o of creatures){if(!o.alive)continue;const d=species[o.type];o.age+=dt;o.hunger=clamp(o.hunger+dt*.008*o.traits.metabolism,0,1);o.energy=clamp(o.energy-dt*(.0015+.001*o.traits.metabolism),0,1);o.repro-=dt;o.cooldown=Math.max(0,o.cooldown-dt);o.phase+=dt*(o.type==='skitter'?4:1.5);
@@ -94,7 +94,7 @@ function update(dt){
   if(o.age>d.life||o.energy<=.01){o.alive=false;record(species[o.type].name+' の個体が消失');}
   if(o.repro<=0&&o.age>o.mature&&o.energy>.68&&o.hunger<.35&&o.cooldown<=0){
    const mate=creatures.find(m=>m!==o&&m.alive&&m.type===o.type&&Math.abs(m.x-o.x)<55&&m.age>m.mature&&m.energy>.55&&m.cooldown<=0);
-   if(mate&&creatures.filter(c=>c.alive).length<105){const genes={};for(const k of Object.keys(o.traits)){const v=(o.traits[k]+mate.traits[k])/2;genes[k]=clamp(v+rand(-.09,.09),.55,1.55)}const child=make(o.type,o.x+rand(-15,15),o.y,genes);child.age=0;o.cooldown=mate.cooldown=100/Math.max(.35,d.reproRate);o.offspring++;mate.offspring++;record(species[o.type].name+' が繁殖');}
+   if(mate&&creatures.filter(c=>c.alive).length<105){const genes={};for(const k of Object.keys(o.traits)){const v=(o.traits[k]+mate.traits[k])/2;genes[k]=clamp(v+rand(-.09,.09),.55,1.55)}const child=make(o.type,o.x+rand(-15,15),o.y,genes);child.age=0;o.cooldown=mate.cooldown=100/Math.max(.25,d.reproRate*(balanceScale[o.type]||1));o.offspring++;mate.offspring++;record(species[o.type].name+' が繁殖');}
    else o.repro=rand(15,35);
   }
  }
