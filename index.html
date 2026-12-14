@@ -27,7 +27,7 @@ canvas{width:100%;height:100%;display:block}
 #notice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:9px 14px;background:#1c1720dd;border:1px solid #86687a;border-radius:20px;font-size:11px;opacity:0;transition:opacity .3s;pointer-events:none}
 @media(max-height:430px){#inspect{top:48px;max-height:59%}#bottom{bottom:7px}.tool{padding:7px 10px}}
 </style></head><body><div id="stage"><canvas id="world"></canvas>
-<div id="top"><div class="brand">LIVING WORLD<br><span style="opacity:.65">FIELD ARCHIVE · 01</span></div><div class="stats" id="stats">生存個体 —<br>確認種 —</div></div>
+<div id="top"><div class="brand">LIVING WORLD<br><span style="opacity:.65">FIELD ARCHIVE · 02</span></div><div class="stats" id="stats">生存個体 —<br>確認種 —</div></div>
 <div id="tagline">観測者は介入しない。世界は進み続ける。</div>
 <div id="bottom"><div class="pill" id="weather">環境記録 · 薄暮</div><div id="tools"><button class="tool" id="follow">個体追跡</button><button class="tool" id="bookOpen">生物図鑑</button></div></div>
 <div id="inspect"><button class="close" id="inspectClose">×</button><div class="meta" id="inspectClass">個体記録</div><h3 id="inspectName">---</h3><div class="meta" id="inspectMeta"></div><div class="desc" id="inspectDesc"></div></div>
@@ -57,6 +57,19 @@ function register(type,reason='初回観測'){if(!species[type])return;const fir
 function make(type,x,y,genes={}){const d=species[type];const o={id:nextId++,type,x,y,vx:rand(-5,5),vy:0,dir:Math.random()<.5?-1:1,age:rand(0,80),energy:rand(.58,.98),hunger:rand(.05,.45),phase:rand(0,TAU),traits:{speed:genes.speed??rand(.8,1.2),size:genes.size??rand(.85,1.15),sense:genes.sense??rand(.7,1.3),aggression:genes.aggression??rand(.2,.8),metabolism:genes.metabolism??rand(.8,1.2)},repro:rand(45,110),mature:rand(65,100),cooldown:0,alive:true,offspring:0};creatures.push(o);register(type);return o}
 for(let i=0;i<42;i++){const types=['grazer','crawler','skitter','leech','jelly','hunter','brute'];const t=types[Math.floor(Math.random()*types.length)],x=rand(100,worldWidth-100);make(t,x,floorAt(x)-18)}
 for(let i=0;i<120;i++){const x=rand(0,worldWidth);plants.push({x,y:floorAt(x)-rand(1,8),energy:rand(.35,1),kind:Math.random()<.3?'fungus':'moss',phase:rand(0,TAU)})}
+const SAVE_KEY='living-world-observation-v1';
+function restoreWorld(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const save=JSON.parse(raw);if(!save||save.version!==1)return;
+ if(save.species)for(const [k,v] of Object.entries(save.species))if(!species[k])species[k]=v;
+ if(Array.isArray(save.creatures)&&save.creatures.length){creatures=save.creatures;nextId=save.nextId||Math.max(...creatures.map(o=>o.id))+1}
+ if(Array.isArray(save.plants)&&save.plants.length)plants=save.plants;
+ if(Array.isArray(save.known))known=new Set(save.known.filter(k=>species[k]));
+ if(save.speciesMeta)speciesMeta=save.speciesMeta;
+ if(Array.isArray(save.history))history=save.history.slice(0,80);
+ if(Number.isFinite(save.worldTime))worldTime=save.worldTime;
+ }catch(e){console.warn('Archive restore failed',e)}}
+function saveWorld(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,worldTime,nextId,creatures,plants,species,known:[...known],speciesMeta,history:history.slice(0,80)}))}catch(e){console.warn('Archive save failed',e)}}
+restoreWorld();
+let saveClock=0;
 function toast(t){const el=document.getElementById('notice');el.textContent=t;el.style.opacity=1;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.style.opacity=0,2200)}
 function record(event){history.unshift({time:Math.floor(worldTime),event});if(history.length>80)history.length=80}
 function spawnPlant(){if(plants.length<170){const x=rand(0,worldWidth);plants.push({x,y:floorAt(x)-4,energy:.2,kind:Math.random()<.35?'fungus':'moss',phase:rand(0,TAU)})}}
@@ -126,6 +139,6 @@ canvas.addEventListener('pointermove',e=>{const q=canvas._drag;if(!q)return;cons
 canvas.addEventListener('pointerup',e=>{const q=canvas._drag;if(q&&!q.moved){const r=canvas.getBoundingClientRect();pick((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H)}canvas._drag=null});
 document.getElementById('bookOpen').onclick=openBook;document.getElementById('bookClose').onclick=()=>document.getElementById('book').classList.remove('show');document.getElementById('inspectClose').onclick=()=>{document.getElementById('inspect').classList.remove('show');selected=null};
 document.getElementById('follow').onclick=()=>{if(selected&&selected.alive){followId=followId===selected.id?null:selected.id;toast(followId?'個体を追跡中':'追跡を解除')}else toast('生物をタップして個体を選択')};
-function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);if(followId!==null){const o=creatures.find(c=>c.id===followId&&c.alive);if(o)camera=mix(camera,clamp(o.x-W*.48,0,worldWidth-W),dt*2);else followId=null}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);saveClock+=dt;if(saveClock>8){saveWorld();saveClock=0}if(followId!==null){const o=creatures.find(c=>c.id===followId&&c.alive);if(o)camera=mix(camera,clamp(o.x-W*.48,0,worldWidth-W),dt*2);else followId=null}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 })();
 </script></body></html>
