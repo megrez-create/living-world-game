@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101923">
+<title>living-world | 2D ecology prototype</title>
+<style>
+:root{color-scheme:dark;font-family:ui-sans-serif,system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;background:#101923;color:#e8f1f5}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101923}
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#172532;border-bottom:1px solid #304452;gap:10px}
+h1{font-size:16px;letter-spacing:.08em;margin:0}#status{font-size:11px;color:#a9c0ca}
+#world-wrap{position:relative;flex:1;min-height:0;background:#172a32}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.pill{background:#0c1720d9;border:1px solid #45606c;border-radius:99px;padding:5px 9px;font-size:11px;color:#d9e8ed}
+#hint{position:absolute;left:10px;right:10px;bottom:10px;text-align:center;font-size:11px;color:#d2e1e5;background:#0c1720c9;padding:7px;border-radius:8px;pointer-events:none}
+footer{padding:10px;background:#172532;border-top:1px solid #304452}
+#info{font-size:12px;color:#c5d7de;min-height:18px;margin-bottom:8px}
+.controls{display:flex;gap:8px;align-items:center;justify-content:space-between}
+button{border:1px solid #49616d;background:#263b49;color:#f1f7f8;border-radius:10px;padding:10px 13px;font-size:13px;font-weight:600;min-height:42px}
+button.primary{background:#087f8c;border-color:#19a4ad}
+button:active{transform:scale(.97);background:#365568}
+#move-controls{display:none;gap:7px}
+#move-controls.visible{display:flex}
+#move-controls button{min-width:48px;touch-action:none}
+.small{font-size:11px;color:#8faab5}
+@media(min-width:700px){header{padding:12px 22px}footer{padding:12px 22px}.pill{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div><h1>living-world</h1><div class="small">A tiny, autonomous 2D ecosystem</div></div><div id="status">観察モード</div></header>
+<div id="world-wrap">
+<canvas id="world" aria-label="2D生態系シミュレーション"></canvas>
+<div id="hud"><span class="pill" id="clock">時間 0:00</span><span class="pill" id="population">生物 0</span><span class="pill" id="plants">植物 0</span></div>
+<div id="hint">生物をタップすると観察できるよ</div>
+</div>
+<footer>
+<div id="info">世界が目覚めるのを待っています。</div>
+<div class="controls">
+<div style="display:flex;gap:7px"><button id="pause">一時停止</button><button id="restart">世界を再生成</button></div>
+<div style="display:flex;gap:7px;align-items:center"><div id="move-controls"><button id="left" aria-label="左へ">◀</button><button id="jump" aria-label="ジャンプ">▲</button><button id="right" aria-label="右へ">▶</button></div><button id="control" class="primary">この個体を操作</button></div>
+</div>
+</footer>
+</div>
+<script>
+(() => {
+"use strict";
+const canvas=document.getElementById("world"),ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+let W=900,H=520,dpr=1,creatures=[],foods=[],platforms=[],selected=null,paused=false,elapsed=0,last=0,playerMode=false,keys={left:false,right:false,jump:false},spawnTimer=0;
+const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=Math.max(320,r.width);H=Math.max(300,r.height);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);makeTerrain()}
+function makeTerrain(){
+  platforms=[{x:0,y:H-42,w:W,h:42},{x:W*.12,y:H*.68,w:W*.23,h:13},{x:W*.52,y:H*.76,w:W*.2,h:13},{x:W*.76,y:H*.58,w:W*.17,h:13},{x:W*.36,y:H*.43,w:W*.16,h:12}];
+}
+function makeWorld(){
+  creatures=[];foods=[];elapsed=0;selected=null;playerMode=false;keys={left:false,right:false,jump:false};$("move-controls").classList.remove("visible");$("control").textContent="この個体を操作";$("status").textContent="観察モード";
+  for(let i=0;i<7;i++)creatures.push(makeCreature("grazer",rand(30,W-30),H-80-rand(0,90)));
+  for(let i=0;i<2;i++)creatures.push(makeCreature("hunter",rand(30,W-30),H-100));
+  for(let i=0;i<38;i++)foods.push({x:rand(15,W-15),y:H-55-rand(0,5),energy:1,age:rand(0,20)});
+  updateHud();
+}
+function makeCreature(type,x,y){return {id:Math.random().toString(36).slice(2,8),type,x,y,vx:rand(-25,25),vy:0,r:type==="hunter"?12:9,energy:rand(.65,1),age:0,dir:Math.random()<.5?-1:1,state:"探索",cooldown:0,grounded:false,color:type==="hunter"?"#e68a69":"#9bd18b",memory:null};}
+function nearestFood(c){let best=null,dist=Infinity;for(const f of foods){const d=Math.abs(f.x-c.x)+Math.abs(f.y-c.y)*.7;if(d<dist){dist=d;best=f}}return best}
+function nearestPrey(c){let best=null,dist=Infinity;for(const p of creatures){if(p.type!=="grazer")continue;const d=Math.hypot(p.x-c.x,p.y-c.y);if(d<dist){dist=d;best=p}}return best}
+function step(dt){
+ elapsed+=dt;spawnTimer+=dt;
+ // Plants slowly regrow; the world does not wait for the player.
+ if(spawnTimer>2.8&&foods.length<48){spawnTimer=0;foods.push({x:rand(15,W-15),y:H-55,energy:1,age:0})}
+ for(const f of foods)f.age+=dt;
+ for(const c of [...creatures]){
+  c.age+=dt;c.energy-=dt*(c.type==="hunter"?.0038:.0025);c.cooldown=Math.max(0,c.cooldown-dt);
+  if(c.energy<=0){creatures=creatures.filter(x=>x!==c);if(selected===c){selected=null;playerMode=false;$("move-controls").classList.remove("visible");$("control").textContent="この個体を操作"}continue}
+  if(playerMode&&selected===c){
+   const accel=190;c.vx+=((keys.right?1:0)-(keys.left?1:0))*accel*dt;c.vx=clamp(c.vx,-115,115);
+   if(keys.jump&&c.grounded){c.vy=-260;c.grounded=false}c.state="操作中";
+  } else if(c.type==="grazer"){
+   const f=nearestFood(c);
+   if(f&&c.energy<.88){c.dir=Math.sign(f.x-c.x)||c.dir;c.state="採餌";if(Math.abs(f.x-c.x)<c.r+8&&Math.abs(f.y-c.y)<24){c.energy=clamp(c.energy+.27,0,1.3);foods.splice(foods.indexOf(f),1);c.cooldown=.5}}
+   else {c.state="探索";if(Math.random()<dt*.5)c.dir=Math.random()<.5?-1:1}
+   c.vx+=c.dir*45*dt;c.vx=clamp(c.vx,-58,58);
+  } else {
+   const prey=nearestPrey(c);
+   if(prey){c.dir=Math.sign(prey.x-c.x)||c.dir;c.state="追跡";if(Math.hypot(prey.x-c.x,prey.y-c.y)<c.r+prey.r+5&&c.cooldown===0){creatures=creatures.filter(x=>x!==prey);if(selected===prey){selected=null;playerMode=false;$("move-controls").classList.remove("visible");$("control").textContent="この個体を操作"}c.energy=clamp(c.energy+.42,0,1.3);c.cooldown=2}}
+   else {c.state="探索";if(Math.random()<dt*.5)c.dir=Math.random()<.5?-1:1}
+   c.vx+=c.dir*52*dt;c.vx=clamp(c.vx,-68,68);
+  }
+  c.vy+=520*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;
+  c.x=clamp(c.x,c.r,W-c.r);
+  c.grounded=false;
+  for(const p of platforms){if(c.x+c.r>p.x&&c.x-c.r<p.x+p.w&&c.y+c.r>=p.y&&c.y+c.r<=p.y+Math.max(18,c.vy*dt+8)&&c.vy>=0){c.y=p.y-c.r;c.vy=0;c.grounded=true}}
+  if(c.y>H+40){c.y=H-70;c.vy=0}
+  if(c.x<=c.r+1||c.x>=W-c.r-1)c.dir*=-1;
+ }
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#203c48");sky.addColorStop(1,"#172a32");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // distant silhouettes
+ ctx.fillStyle="#29434a";for(let i=0;i<9;i++){const x=i*W/8;ctx.beginPath();ctx.moveTo(x,H-42);ctx.lineTo(x+W/16,H*.43+Math.sin(i*3)*25);ctx.lineTo(x+W/8,H-42);ctx.fill()}
+ for(const p of platforms){ctx.fillStyle="#536b58";ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle="#8aa477";ctx.fillRect(p.x,p.y,p.w,3)}
+ for(const f of foods){ctx.fillStyle="#8fbd75";ctx.beginPath();ctx.arc(f.x,f.y,3+Math.sin(f.age*2)*.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#668d5d";ctx.beginPath();ctx.moveTo(f.x,f.y+3);ctx.lineTo(f.x,f.y+8);ctx.stroke()}
+ for(const c of creatures){
+  ctx.save();ctx.translate(c.x,c.y);ctx.scale(c.dir,1);
+  ctx.fillStyle=c.color;ctx.beginPath();ctx.ellipse(0,0,c.r*1.2,c.r*.78,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#17232a";ctx.beginPath();ctx.arc(c.r*.55,-c.r*.18,2.1,0,Math.PI*2);ctx.fill();
+  if(c.type==="hunter"){ctx.strokeStyle="#f3b28f";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-5,-7);ctx.lineTo(-9,-13);ctx.moveTo(2,-8);ctx.lineTo(5,-14);ctx.stroke()}
+  ctx.restore();
+  if(c===selected){ctx.strokeStyle="#f6e58d";ctx.lineWidth=2;ctx.beginPath();ctx.arc(c.x,c.y,c.r+7,0,Math.PI*2);ctx.stroke()}
+ }
+ // time-of-day tint
+ const phase=(elapsed%120)/120;const darkness=(Math.cos(phase*Math.PI*2)+1)/2*.22;
+ ctx.fillStyle="rgba(7,13,25,"+darkness+")";ctx.fillRect(0,0,W,H);
+}
+function updateHud(){
+ $("clock").textContent="時間 "+Math.floor(elapsed/60)+":"+String(Math.floor(elapsed%60)).padStart(2,"0");
+ $("population").textContent="生物 "+creatures.length;
+ $("plants").textContent="植物 "+foods.length;
+ if(selected){$("info").textContent=(selected.type==="grazer"?"草食生物":"捕食生物")+"｜状態: "+selected.state+"｜エネルギー: "+Math.round(selected.energy*100)+"%"}
+ else $("info").textContent="生物をタップして観察。世界は自律的に動き続けます。";
+}
+function loop(t){const dt=Math.min((t-last)/1000||0,.04);last=t;if(!paused)step(dt);draw();if(Math.floor(elapsed*4)!==loop.lastHud){updateHud();loop.lastHud=Math.floor(elapsed*4)}requestAnimationFrame(loop)}
+canvas.addEventListener("pointerdown",e=>{const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,d=30;for(const c of creatures){const n=Math.hypot(c.x-x,c.y-y);if(n<d){d=n;best=c}}selected=best;if(!best){playerMode=false;$("move-controls").classList.remove("visible");$("control").textContent="この個体を操作"}updateHud()});
+$("pause").addEventListener("click",()=>{paused=!paused;$("pause").textContent=paused?"再開":"一時停止";$("status").textContent=paused?"一時停止中":playerMode?"操作モード":"観察モード"});
+$("restart").addEventListener("click",()=>{makeWorld();paused=false;$("pause").textContent="一時停止";$("status").textContent="観察モード"});
+$("control").addEventListener("click",()=>{if(!selected){$("info").textContent="先に生物をタップして選んでね。";return}playerMode=!playerMode;$("move-controls").classList.toggle("visible",playerMode);$("control").textContent=playerMode?"観察に戻る":"この個体を操作";$("status").textContent=playerMode?"操作モード":"観察モード"});
+function bindHold(id,key){const b=$(id);const on=e=>{e.preventDefault();keys[key]=true},off=e=>{e.preventDefault();keys[key]=false};b.addEventListener("pointerdown",on);b.addEventListener("pointerup",off);b.addEventListener("pointerleave",off);b.addEventListener("pointercancel",off)}
+bindHold("left","left");bindHold("right","right");bindHold("jump","jump");
+window.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;if(e.key==="ArrowRight"||e.key==="d")keys.right=true;if(e.key===" "||e.key==="ArrowUp")keys.jump=true});
+window.addEventListener("keyup",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;if(e.key==="ArrowRight"||e.key==="d")keys.right=false;if(e.key===" "||e.key==="ArrowUp")keys.jump=false});
+new ResizeObserver(resize).observe(canvas);resize();makeWorld();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
