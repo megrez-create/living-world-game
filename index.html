@@ -33,7 +33,7 @@ button.primary{background:#393b30;border-color:#8d886e}
 <body>
 <div id="app"><div id="world-wrap">
 <canvas id="world" aria-label="トップダウン形式の2D生態系"></canvas>
-<div id="topbar"><div class="brand"><strong>FIELD RECORD 09</strong>未分類生態域 / 観測中</div><div class="stats"><span id="clock">00:00</span><span id="pop">生物 0</span><span id="energy">活力 --</span></div></div>
+<div id="topbar"><div class="brand"><strong>FIELD RECORD 10</strong>未分類生態域 / 観測中</div><div class="stats"><span id="clock">00:00</span><span id="pop">生物 0</span><span id="energy">活力 --</span></div></div>
 <div id="message">視界の外へ。音を立てるな。</div><div id="life-panel">個体：未確認<br>状態：探索<br>環境：薄明</div><button id="pause-game">Ⅱ</button><div id="pause-screen"><div class="pause-card"><h2>FIELD PAUSED</h2><p>生態系の時間を停止中</p><button id="resume-game" class="primary">観測に戻る</button></div></div>
 <button id="settings-open">設定</button>
 <div id="joystick" aria-label="移動スティック"><div id="stick"></div></div>
@@ -143,15 +143,15 @@ function drawCreature(c){
  const gait=t*(c.type==="skitter"?13:c.type==="brute"?2.1:c.type==="jelly"?2.8:5.2)+seed;
  const pulse=Math.sin(gait), breathe=1+Math.sin(t*2.1+seed)*.035;
  const palettes={
-  grazer:["#827c61","#b2a17c","#4d5140"],hunter:["#59443d","#b18169","#292b25"],
-  crawler:["#77715c","#b6a17a","#3b4034"],brute:["#41483e","#929078","#252c27"],
-  skitter:["#8b765d","#c5a77c","#3d4134"],leech:["#624b43","#b18b73","#302b29"],
-  jelly:["#667d72","#b0c5a8","#34463f"]
+  grazer:["#6c7054","#96916d","#343c32"],hunter:["#51483b","#82745b","#252c27"],
+  crawler:["#686c52","#9a9068","#30392f"],brute:["#343e35","#777b5c","#202a25"],
+  skitter:["#777052","#a99a70","#34392e"],leech:["#55463c","#8f725b","#292c27"],
+  jelly:["#60766a","#9bad86","#35463c"]
  };
  const pal=palettes[c.type]||palettes.grazer;
  ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.dir);ctx.scale(s,s);
  // Contact shadow
- ctx.fillStyle="rgba(0,0,0,.42)";ctx.beginPath();ctx.ellipse(-1,7,17,7,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="rgba(8,14,12,.32)";ctx.beginPath();ctx.ellipse(-1,8,19,8,0,0,Math.PI*2);ctx.fill();
  // Species-specific appendages, articulated and animated independently.
  if(c.type==="skitter"||c.type==="hunter"||c.type==="brute"||c.type==="crawler"){
   const count=c.type==="brute"?6:c.type==="hunter"?6:c.type==="skitter"?8:6;
@@ -226,7 +226,7 @@ function drawCreature(c){
  // Sensory pits, eyes and mouthparts; avoid a cute face-like expression.
  const eyeCount=c.type==="brute"?2:c.type==="hunter"?3:2;
  for(let i=0;i<eyeCount;i++){const ex=c.type==="hunter"?13-i*4: c.type==="brute"?12-i*3:9-i*3;
-  ctx.fillStyle="#141914";ctx.beginPath();ctx.ellipse(ex,-3+(i%2)*5,1.65,1.25,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#171d17";ctx.beginPath();ctx.ellipse(ex,-3+(i%2)*5,1.25,1.05,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="rgba(205,183,137,.65)";ctx.fillRect(ex-.35,-3+(i%2)*5-.35,.7,.7)
  }
  if(c.type==="grazer"||c.type==="crawler"){
@@ -239,14 +239,17 @@ function drawCreature(c){
 }
 
 function draw(){
- ctx.clearRect(0,0,W,H);const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,"#101615");g.addColorStop(.42,"#171b17");g.addColorStop(1,"#070b0b");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- ctx.save();ctx.globalAlpha=.34;for(let i=0;i<7;i++){const x=(i*173+worldSeed*31)%W;ctx.fillStyle=i%2?"#252b26":"#30332a";ctx.fillRect(x,0,rand(18,48),H);ctx.fillStyle="#080c0b";ctx.fillRect(x+5,0,3,H)}ctx.globalAlpha=.24;ctx.strokeStyle="#6b6954";ctx.lineWidth=2;for(let y=H*.18;y<H;y+=H*.27){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y+rand(-8,8));ctx.stroke()}ctx.restore();
- // damp soil and scattered mineral traces
- for(let i=0;i<190;i++){const x=(i*137.51+worldSeed*17)%W,y=(i*83.17+worldSeed*29)%H;ctx.fillStyle=i%4?"#89836a35":"#b0a17a45";ctx.fillRect(x,y,i%5===0?2.2:1,i%5===0?2.2:1)}
- for(let i=0;i<18;i++){const x=(i*211+77)%W,y=(i*97+31)%H;ctx.fillStyle="#050a0a66";ctx.beginPath();ctx.ellipse(x,y,34+(i%3)*18,8+(i%4)*4,-.2,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#59605055";ctx.stroke()}
- for(const o of rocks){ctx.fillStyle="#252d29";ctx.beginPath();ctx.moveTo(o.x-o.r*1.2,o.y-o.r*.1);ctx.lineTo(o.x-o.r*.65,o.y-o.r*.82);ctx.lineTo(o.x+o.r*.18,o.y-o.r*.94);ctx.lineTo(o.x+o.r*1.05,o.y-o.r*.25);ctx.lineTo(o.x+o.r*.78,o.y+o.r*.72);ctx.lineTo(o.x-o.r*.55,o.y+o.r*.8);ctx.closePath();ctx.fill();ctx.strokeStyle="#55594b";ctx.lineWidth=1;ctx.stroke();ctx.strokeStyle="#73705a66";ctx.beginPath();ctx.moveTo(o.x-o.r*.5,o.y-o.r*.4);ctx.lineTo(o.x+o.r*.1,o.y+o.r*.25);ctx.lineTo(o.x+o.r*.55,o.y-o.r*.15);ctx.stroke();ctx.fillStyle="#080d0c88";ctx.beginPath();ctx.ellipse(o.x+o.r*.12,o.y+o.r*.18,o.r*.38,o.r*.16,-.4,0,Math.PI*2);ctx.fill()}
- for(const o of cover){ctx.save();ctx.translate(o.x,o.y);for(let i=0;i<13;i++){const a=i*2.399,len=o.r*(.5+(i%4)*.14);ctx.strokeStyle=i%3?"#465340":"#77745a";ctx.lineWidth=1.2+(i%3);ctx.beginPath();ctx.moveTo(Math.cos(a)*o.r*.12,Math.sin(a)*o.r*.12);ctx.quadraticCurveTo(Math.cos(a+.4)*len*.65,Math.sin(a+.4)*len*.65,Math.cos(a)*len,Math.sin(a)*len);ctx.stroke()}ctx.fillStyle="#090f0d";ctx.beginPath();ctx.arc(0,0,o.r*.3,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#70735a";ctx.stroke();ctx.restore()}
- for(const p of plants){if(p.energy<.18)continue;ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle="#72775a";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,5);ctx.bezierCurveTo(-4,-1,5,-4,Math.sin(time+p.x)*5,-10-p.energy*5);ctx.stroke();ctx.fillStyle="#8b8b68";ctx.beginPath();ctx.moveTo(Math.sin(p.x)*2,-7);ctx.bezierCurveTo(-8,-14,-3,-17,1,-11);ctx.bezierCurveTo(8,-17,9,-8,Math.sin(p.x)*2,-7);ctx.fill();ctx.strokeStyle="#c0ad7b55";ctx.stroke();ctx.restore()}
+ ctx.clearRect(0,0,W,H);
+ // Layered weathered habitat: distant ruins, damp earth and exposed roots.
+ const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#343b34");sky.addColorStop(.28,"#59604a");sky.addColorStop(.62,"#333b31");sky.addColorStop(1,"#171f1d");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.globalAlpha=.52;ctx.fillStyle="#202a27";ctx.beginPath();ctx.moveTo(0,H*.34);for(let x=0;x<=W+80;x+=45){const n=Math.sin(x*.017+worldSeed)*13+Math.sin(x*.043)*7;ctx.lineTo(x,H*.27+n);ctx.lineTo(x+18,H*.27+n-18);ctx.lineTo(x+36,H*.3+n)}ctx.lineTo(W,H*.62);ctx.lineTo(0,H*.62);ctx.closePath();ctx.fill();ctx.restore();
+ ctx.save();for(let i=0;i<Math.ceil(W/150)+2;i++){const x=i*150-35+(worldSeed%3)*9,h=H*(.38+((i*17)%31)/100);ctx.fillStyle=i%2?"#465044":"#242f2c";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+22,0);ctx.lineTo(x+18,h);ctx.lineTo(x+7,h+18);ctx.lineTo(x-5,h+11);ctx.closePath();ctx.fill();ctx.fillStyle="#151f1e";ctx.fillRect(x+5,h*.35,7,Math.max(18,h*.3));ctx.strokeStyle="#78806a55";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+22,0);ctx.lineTo(x+18,h);ctx.stroke()}ctx.restore();
+ const soil=ctx.createLinearGradient(0,H*.48,0,H);soil.addColorStop(0,"#41483a");soil.addColorStop(.3,"#303a32");soil.addColorStop(1,"#1c2826");ctx.fillStyle=soil;ctx.fillRect(0,H*.48,W,H*.52);
+ ctx.save();ctx.globalAlpha=.3;for(let i=0;i<9;i++){const y=H*.53+i*H*.055;ctx.strokeStyle=i%2?"#8b8a68":"#172522";ctx.lineWidth=i%3===0?5:2;ctx.beginPath();ctx.moveTo(0,y+Math.sin(i*4)*8);ctx.bezierCurveTo(W*.32,y-9,W*.68,y+12,W,y-5);ctx.stroke()}ctx.restore();
+ ctx.save();ctx.lineCap="round";for(let i=0;i<5;i++){const x=(i*233+91)%W,y=H*(.22+(i%3)*.19),len=W*(.18+(i%2)*.08);ctx.strokeStyle="#111b1a";ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+len,y+8);ctx.stroke();ctx.strokeStyle="#69705b";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,y-2);ctx.lineTo(x+len,y+6);ctx.stroke();ctx.strokeStyle="#1a2420";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+len,y+6);ctx.lineTo(x+len+9,y+18);ctx.stroke()}for(let i=0;i<13;i++){const x=(i*97+43)%W,y=H*.04;ctx.strokeStyle="#73785a";ctx.globalAlpha=.25;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x-12,H*.14,x+18,H*.18,x+Math.sin(i)*12,H*(.23+(i%4)*.045));ctx.stroke()}ctx.restore();
+ const wash=ctx.createRadialGradient(W*.47,H*.42,20,W*.47,H*.42,Math.max(W,H)*.8);wash.addColorStop(0,"rgba(183,166,112,.10)");wash.addColorStop(.7,"rgba(80,100,76,.04)");wash.addColorStop(1,"rgba(5,13,13,.48)");ctx.fillStyle=wash;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<260;i++){const x=(i*137.51+worldSeed*17)%W,y=(i*83.17+worldSeed*29)%H;ctx.fillStyle=i%5?"#b0a47a30":"#d0bd8750";ctx.fillRect(x,y,i%7===0?2:1,i%7===0?2:1)}
+ for(let i=0;i<22;i++){const x=(i*211+77)%W,y=(i*97+31)%H;ctx.fillStyle="#101c1b70";ctx.beginPath();ctx.ellipse(x,y,34+(i%3)*18,8+(i%4)*4,-.2,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#8a896455";ctx.stroke()}
  // hunter's field of view: pale, thin red lines, occlusion still matters for detection
  for(const h of creatures.filter(c=>c.type==="hunter")){ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.dir);ctx.fillStyle="rgba(177,91,83,.075)";ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,235,-.62,.62);ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(208,133,119,.48)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(235*Math.cos(-.62),235*Math.sin(-.62));ctx.moveTo(0,0);ctx.lineTo(235*Math.cos(.62),235*Math.sin(.62));ctx.stroke();ctx.restore()}
 
