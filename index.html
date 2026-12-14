@@ -33,7 +33,7 @@ button.primary{background:#393b30;border-color:#8d886e}
 <body>
 <div id="app"><div id="world-wrap">
 <canvas id="world" aria-label="トップダウン形式の2D生態系"></canvas>
-<div id="topbar"><div class="brand"><strong>FIELD RECORD 10</strong>未分類生態域 / 観測中</div><div class="stats"><span id="clock">00:00</span><span id="pop">生物 0</span><span id="energy">活力 --</span></div></div>
+<div id="topbar"><div class="brand"><strong>FIELD RECORD 11</strong>未分類生態域 / 観測中</div><div class="stats"><span id="clock">00:00</span><span id="pop">生物 0</span><span id="energy">活力 --</span></div></div>
 <div id="message">視界の外へ。音を立てるな。</div><div id="life-panel">個体：未確認<br>状態：探索<br>環境：薄明</div><button id="pause-game">Ⅱ</button><div id="pause-screen"><div class="pause-card"><h2>FIELD PAUSED</h2><p>生態系の時間を停止中</p><button id="resume-game" class="primary">観測に戻る</button></div></div>
 <button id="settings-open">設定</button>
 <div id="joystick" aria-label="移動スティック"><div id="stick"></div></div>
@@ -138,15 +138,15 @@ function step(dt){
  if(player.alive){player.hidden=inCover(player);if(stick.pointer!==null&&Math.hypot(stick.x,stick.y)>.12){const a=Math.atan2(stick.y,stick.x);move(player,a,({brute:42,skitter:128,jelly:48,leech:58,crawler:66}[player.type]||90)*Math.hypot(stick.x,stick.y),dt);player.hidden=inCover(player)}else move(player,player.dir,0,dt);player.energy=Math.max(0,player.energy-dt*(player.hidden?.0012:.002));player.stamina=Math.min(1,player.stamina+dt*.12)}
 }
 
-function drawCreature(c){
+function drawCreatureBase(c){
  const s=Math.max(.48,c.r/12), t=time, seed=(c.variant||0)*1.71+(c.id||"x").charCodeAt(0)*.13;
  const gait=t*(c.type==="skitter"?13:c.type==="brute"?2.1:c.type==="jelly"?2.8:5.2)+seed;
  const pulse=Math.sin(gait), breathe=1+Math.sin(t*2.1+seed)*.035;
  const palettes={
-  grazer:["#6c7054","#96916d","#343c32"],hunter:["#51483b","#82745b","#252c27"],
-  crawler:["#686c52","#9a9068","#30392f"],brute:["#343e35","#777b5c","#202a25"],
-  skitter:["#777052","#a99a70","#34392e"],leech:["#55463c","#8f725b","#292c27"],
-  jelly:["#60766a","#9bad86","#35463c"]
+  grazer:["#716d50","#a49a76","#3e4637"],hunter:["#604c3d","#90745b","#292f29"],
+  crawler:["#6e6b50","#a69a70","#333d32"],brute:["#3f493b","#858267","#202c26"],
+  skitter:["#786b4b","#b09a70","#343b2e"],leech:["#5c473b","#96745c","#292c27"],
+  jelly:["#607467","#a5ad88","#34483d"]
  };
  const pal=palettes[c.type]||palettes.grazer;
  ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.dir);ctx.scale(s,s);
@@ -238,6 +238,26 @@ function drawCreature(c){
  if(c===player){ctx.strokeStyle="#d2c49a99";ctx.lineWidth=1.1;ctx.setLineDash([2,4]);ctx.beginPath();ctx.arc(c.x,c.y,Math.max(17,c.r+7),0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);if(c.hidden){ctx.fillStyle="#d0c4a0";ctx.font="9px sans-serif";ctx.fillText("遮蔽",c.x-10,c.y-c.r-10)}}
 }
 
+function drawCreature(c){
+ ctx.save();ctx.filter="saturate(.72) contrast(.92) brightness(.94)";
+ drawCreatureBase(c);
+ ctx.restore();
+ // Hand-worked pigment and irregular edge marks, unique to each individual.
+ ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.dir);
+ const seed=(c.variant||0)*1.71+(String(c.id||"x").charCodeAt(0)||1)*.13;
+ const radius=Math.max(7,c.r*.82);
+ for(let i=0;i<34;i++){
+  const a=i*2.399+seed,rr=radius*(.28+((i*17)%23)/30);
+  const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.72;
+  ctx.fillStyle=i%4===0?"rgba(190,174,126,.18)":"rgba(12,20,15,.19)";
+  ctx.beginPath();ctx.ellipse(x,y,.45+(i%3)*.35,.35+(i%2)*.3,a,0,Math.PI*2);ctx.fill();
+ }
+ ctx.strokeStyle="rgba(20,28,20,.28)";ctx.lineWidth=.7;
+ for(let i=0;i<9;i++){const a=i*.71+seed,r=radius*(.78+(i%3)*.12),x=Math.cos(a)*r,y=Math.sin(a)*r*.7;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.sin(a*3)*2,y+Math.cos(a*2)*1.8);ctx.stroke();
+ }
+ ctx.restore();
+}
 function draw(){
  ctx.clearRect(0,0,W,H);
  // Layered weathered habitat: distant ruins, damp earth and exposed roots.
