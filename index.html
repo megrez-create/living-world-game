@@ -65,18 +65,25 @@ function makeWorld(){
  for(let i=0;i<18;i++)rocks.push({x:rand(40,W-40),y:rand(50,H-45),r:rand(12,28)});
  for(let i=0;i<16;i++)cover.push({x:rand(35,W-35),y:rand(45,H-40),r:rand(25,44),kind:i%2?"brush":"fungus"});
  for(let i=0;i<115;i++)plants.push({x:rand(15,W-15),y:rand(20,H-20),r:rand(2,5),energy:1});
- player={id:"you",type:"grazer",x:W*.28,y:H*.52,r:10,dir:0,energy:1,age:0,state:"探索",hidden:false,stamina:1,alive:true};
+ player={id:"you",type:"grazer",x:W*.28,y:H*.52,r:10,dir:0,energy:1,age:0,state:"探索",hidden:false,stamina:1,alive:true,traits:makeTraits("grazer"),memory:{threat:0,lastThreat:null,lastFood:null}};
  creatures.push(player);
  for(let i=0;i<19;i++)creatures.push(makeCreature("grazer"));
  for(let i=0;i<7;i++)creatures.push(makeCreature("hunter"));
  for(let i=0;i<13;i++)creatures.push(makeCreature("crawler"));
 }
-function makeCreature(type){const scale=rand(.72,1.42);return {id:Math.random().toString(36).slice(2,7),type,x:rand(25,W-25),y:rand(25,H-25),r:(type==="hunter"?14:type==="crawler"?5.5:8)*scale,scale,variant:Math.floor(rand(0,4)),feelers:Math.floor(rand(2,7)),dir:rand(0,Math.PI*2),energy:rand(.55,1),age:0,state:"探索",alert:0,target:null,think:rand(.2,1.2),cool:0}}
+function makeTraits(type){
+ const t={boldness:rand(.12,.88),curiosity:rand(.08,.95),sociability:rand(.05,.95),vigilance:rand(.12,.95),persistence:rand(.08,.95),aggression:rand(.05,.95),activity:rand(.15,.95)};
+ if(type==="hunter"){t.aggression=rand(.35,.98);t.boldness=rand(.35,.95);t.vigilance=rand(.3,.98);t.sociability=rand(.02,.55)}
+ if(type==="grazer"){t.vigilance=rand(.35,.98);t.sociability=rand(.12,.95);t.aggression=rand(.02,.48)}
+ if(type==="crawler"){t.curiosity=rand(.35,.98);t.activity=rand(.1,.72);t.sociability=rand(.02,.65)}
+ return t
+}
+function makeCreature(type){const scale=rand(.72,1.42);return {id:Math.random().toString(36).slice(2,7),type,x:rand(25,W-25),y:rand(25,H-25),r:(type==="hunter"?14:type==="crawler"?5.5:8)*scale,scale,variant:Math.floor(rand(0,4)),feelers:Math.floor(rand(2,7)),dir:rand(0,Math.PI*2),energy:rand(.55,1),age:0,state:"探索",alert:0,target:null,think:rand(.2,1.2),cool:0,traits:makeTraits(type),memory:{threat:0,lastThreat:null,lastFood:null}}}
 function blocked(x,y,r){return rocks.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+2)}
 function inCover(c){return cover.some(o=>Math.hypot(o.x-c.x,o.y-c.y)<o.r*.78)}
 function lineBlocked(a,b){for(const o of [...rocks,...cover]){const vx=b.x-a.x,vy=b.y-a.y,t=clamp(((o.x-a.x)*vx+(o.y-a.y)*vy)/(vx*vx+vy*vy||1),0,1);if(Math.hypot(a.x+vx*t-o.x,a.y+vy*t-o.y)<o.r*.83)return true}return false}
 function visible(h,p){if(p.hidden)return false;const d=dist(h,p);if(d>235||lineBlocked(h,p))return false;const ang=Math.atan2(p.y-h.y,p.x-h.x),diff=Math.atan2(Math.sin(ang-h.dir),Math.cos(ang-h.dir));return Math.abs(diff)<.62}
-function choosePrey(h){let best=null,score=Infinity;for(const c of creatures){if(c.type!=="grazer"||!c.alive)continue;const d=dist(h,c);if(d>260)continue;const s=d+(c.hidden?125:0)+(lineBlocked(h,c)?90:0)+(c===player?8:0);if(s<score){score=s;best=c}}return best}
+function choosePrey(h){let best=null,score=Infinity;for(const c of creatures){if(c.type!=="grazer"||!c.alive)continue;const d=dist(h,c);if(d>260)continue;const s=d+(c.hidden?125:0)+(lineBlocked(h,c)?90:0)+(c===player?8:0)+(1-h.traits.boldness)*24-(h.traits.persistence*13);if(s<score){score=s;best=c}}return best}
 function move(c,angle,speed,dt){c.dir=angle;const nx=c.x+Math.cos(angle)*speed*dt,ny=c.y+Math.sin(angle)*speed*dt;if(!blocked(nx,c.y,c.r))c.x=clamp(nx,c.r,W-c.r);if(!blocked(c.x,ny,c.r))c.y=clamp(ny,c.r,H-c.r)}
 function step(dt){
  time+=dt;
@@ -85,10 +92,34 @@ function step(dt){
   if(c.energy<=0){c.alive=false;if(c===player){player.alive=false;$("message").textContent="この個体は生涯を終えた。世界はそのまま続いていく。"}continue}
   if(c.type==="hunter"){
    const prey=choosePrey(c),sees=prey&&visible(c,prey);
-   if(sees){c.target=prey;c.alert=Math.min(1,c.alert+dt*1.8);c.state="発見"}else{c.alert=Math.max(0,c.alert-dt*.38);if(c.alert<.25)c.target=null;c.state=c.alert>.25?"捜索":"巡回"}
-   if(c.target){const a=Math.atan2(c.target.y-c.y,c.target.x-c.x);move(c,a, c.alert>.6?78:52,dt);if(dist(c,c.target)<c.r+c.target.r+4&&c.cool===0){if(c.target===player){player.energy=Math.max(0,player.energy-.35);player.hidden=false;$("message").textContent="捕食者に追いつかれた！ 距離を取ろう";c.cool=2.4}else{c.target.alive=false;c.energy=Math.min(1.3,c.energy+.35);c.cool=3}}}
-   else{c.think-=dt;if(c.think<=0){c.dir+=rand(-1.6,1.6);c.think=rand(.5,1.7)}move(c,c.dir,25,dt)}
-  }else if(c!==player){c.think-=dt;if(c.think<=0){c.dir+=rand(-1.5,1.5);c.think=rand(.35,1.8)}const speed=c.type==="crawler"?13:24;move(c,c.dir,speed,dt);if(c.energy<.72){const f=plants.reduce((a,b)=>dist(c,a)<dist(c,b)?a:b,plants[0]);if(f&&dist(c,f)<c.r+f.r+7){c.energy=Math.min(1,c.energy+(c.type==="crawler"?.1:.18));f.energy=Math.max(0,f.energy-.22)}}}
+   if(sees){c.target=prey;c.alert=Math.min(1,c.alert+dt*(1.0+c.traits.vigilance*1.5));c.state="発見";c.memory.lastThreat={x:prey.x,y:prey.y};}
+   else{c.alert=Math.max(0,c.alert-dt*(.18+c.traits.persistence*.34));if(c.alert<.18)c.target=null;c.state=c.alert>.25?"捜索":"巡回"}
+   if(c.target){const a=Math.atan2(c.target.y-c.y,c.target.x-c.x);const chase=c.alert>.6?78:52;move(c,a,chase*(.82+c.traits.activity*.35),dt);if(dist(c,c.target)<c.r+c.target.r+4&&c.cool===0){if(c.target===player){player.energy=Math.max(0,player.energy-.35);player.hidden=false;$("message").textContent="捕食者に追いつかれた！ 距離を取ろう";c.cool=2.4}else{c.target.alive=false;c.energy=Math.min(1.3,c.energy+.35);c.cool=3}}}
+   else{c.think-=dt;if(c.think<=0){c.dir+=rand(-1.6,1.6)*(1.15-c.traits.curiosity*.45);c.think=rand(.5,1.7)*(1.2-c.traits.activity*.35)}move(c,c.dir,18+c.traits.curiosity*18,dt)}
+  }else if(c!==player){
+   c.think-=dt;
+   let threat=null,threatScore=Infinity;
+   if(c.type==="grazer"){for(const h of creatures){if(h.type!=="hunter")continue;const d=dist(c,h);if(d<190&&d/(.5+c.traits.vigilance)<threatScore){threat=h;threatScore=d/(.5+c.traits.vigilance)}}}
+   if(threat&&dist(c,threat)<150){
+    c.memory.threat=Math.min(1,c.memory.threat+dt*(.35+c.traits.vigilance));
+    c.memory.lastThreat={x:threat.x,y:threat.y};
+    const away=Math.atan2(c.y-threat.y,c.x-threat.x);
+    const flee=clamp((150-dist(c,threat))/150,0,1);
+    c.dir=away+rand(-.35,.35)*(1-c.traits.vigilance);
+    c.state=c.traits.boldness>.72?"警戒":"逃走";
+    move(c,c.dir,(24+c.traits.activity*25)*(1+flee*.65),dt);
+   }else{
+    c.memory.threat=Math.max(0,c.memory.threat-dt*.12);
+    if(c.type==="grazer"&&c.traits.sociability>.58){
+     let nearest=null,nd=Infinity;for(const other of creatures){if(other===c||other.type!=="grazer")continue;const d=dist(c,other);if(d<nd){nd=d;nearest=other}}
+     if(nearest&&nd>34&&nd<180&&Math.random()<c.traits.sociability*.035){c.dir=Math.atan2(nearest.y-c.y,nearest.x-c.x)}
+    }
+    if(c.type==="crawler"&&c.traits.curiosity>.65&&Math.random()<dt*.12)c.dir+=rand(-2.4,2.4);
+    c.think-=dt;if(c.think<=0){const turn=rand(-1.5,1.5)*(1.25-c.traits.curiosity*.55);c.dir+=turn;c.think=rand(.35,1.8)*(1.25-c.traits.activity*.35)}
+    move(c,c.dir,(c.type==="crawler"?9+c.traits.activity*9:18+c.traits.activity*22),dt);
+   }
+   if(c.energy<.72){const f=plants.reduce((a,b)=>dist(c,a)<dist(c,b)?a:b,plants[0]);if(f&&dist(c,f)<c.r+f.r+7){c.energy=Math.min(1,c.energy+(c.type==="crawler"?.1:.18));f.energy=Math.max(0,f.energy-.22);c.memory.lastFood={x:f.x,y:f.y}}}
+  }
  }
  creatures=creatures.filter(c=>c.alive);
  if(player.alive){player.hidden=inCover(player);if(stick.pointer!==null&&Math.hypot(stick.x,stick.y)>.12){const a=Math.atan2(stick.y,stick.x);player.dir=a;move(player,a,90*Math.hypot(stick.x,stick.y),dt);player.hidden=inCover(player)}player.energy=Math.max(0,player.energy-dt*(player.hidden?.0012:.002));player.stamina=Math.min(1,player.stamina+dt*.12)}
