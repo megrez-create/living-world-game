@@ -80,6 +80,7 @@ function restoreWorld(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)ret
  if(Array.isArray(save.creatures)&&save.creatures.length){creatures=save.creatures.filter(o=>species[o.type]);nextId=save.nextId||Math.max(1,...creatures.map(o=>o.id))+1}
  if(Array.isArray(save.chunks)){for(const i of save.chunks)ensureChunk(i)}
  if(Array.isArray(save.plants)&&save.plants.length)plants=save.plants;
+ if(Array.isArray(save.detritus))detritus=save.detritus;
  if(Array.isArray(save.known))known=new Set(save.known.filter(k=>species[k]));
  if(save.speciesMeta)speciesMeta=save.speciesMeta;
  if(Array.isArray(save.history))history=save.history.slice(0,80);
