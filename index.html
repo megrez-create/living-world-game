@@ -83,7 +83,7 @@ function makeTraits(type){
  if(type==="crawler"){t.curiosity=rand(.35,.98);t.activity=rand(.1,.72);t.sociability=rand(.02,.65)}
  return t
 }
-function makeCreature(type){const ranges={hunter:[.78,1.3,14],crawler:[.55,1.25,5.5],grazer:[.72,1.42,8],brute:[1.35,2.05,18],skitter:[.48,.82,4.2],leech:[.78,1.35,9],jelly:[.8,1.55,11]};const q=ranges[type]||ranges.grazer,scale=rand(q[0],q[1]);return {id:Math.random().toString(36).slice(2,7),type,x:rand(25,W-25),y:rand(25,H-25),r:q[2]*scale,scale,variant:Math.floor(rand(0,6)),feelers:Math.floor(rand(2,9)),dir:rand(0,Math.PI*2),vx:0,vy:0,energy:rand(.55,1),age:0,state:"探索",alert:0,target:null,think:rand(.2,1.2),cool:0,repro:rand(18,42),traits:makeTraits(type),memory:{threat:0,lastThreat:null,lastFood:null}}}
+function makeCreature(type){const ranges={hunter:[.78,1.3,14],crawler:[.55,1.25,5.5],grazer:[.72,1.42,8],brute:[1.35,2.05,18],skitter:[.48,.82,4.2],leech:[.78,1.35,9],jelly:[.8,1.55,11]};const q=ranges[type]||ranges.grazer,scale=rand(q[0],q[1]);return {id:Math.random().toString(36).slice(2,7),type,x:rand(25,W-25),y:rand(25,H-25),r:q[2]*scale,scale,alive:true,variant:Math.floor(rand(0,6)),feelers:Math.floor(rand(2,9)),dir:rand(0,Math.PI*2),vx:0,vy:0,energy:rand(.55,1),age:0,state:"探索",alert:0,target:null,think:rand(.2,1.2),cool:0,repro:rand(18,42),traits:makeTraits(type),memory:{threat:0,lastThreat:null,lastFood:null}}}
 function blocked(x,y,r){return rocks.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+2)}
 function inCover(c){return cover.some(o=>Math.hypot(o.x-c.x,o.y-c.y)<o.r*.78)}
 function lineBlocked(a,b){for(const o of [...rocks,...cover]){const vx=b.x-a.x,vy=b.y-a.y,t=clamp(((o.x-a.x)*vx+(o.y-a.y)*vy)/(vx*vx+vy*vy||1),0,1);if(Math.hypot(a.x+vx*t-o.x,a.y+vy*t-o.y)<o.r*.83)return true}return false}
