@@ -57,7 +57,7 @@ const defaults={
 let layout=loadLayout(),stick={x:0,y:0,pointer:null},dragging=null,editMode=false,settingsOpen=false;
 function loadLayout(){try{return {...defaults,...JSON.parse(localStorage.getItem("lw-controls")||"{}")}}catch(e){return structuredClone(defaults)}}
 function saveLayout(){try{localStorage.setItem("lw-controls",JSON.stringify(layout))}catch(e){}}
-function resize(){const r=wrap.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(!worldSeed)makeWorld()}
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=wrap.clientWidth;H=wrap.clientHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(!worldSeed)makeWorld()}
 function pos(el,p){el.style.left=p.x+"%";el.style.bottom=p.y+"%";el.style.width=(el.id==="joystick"? "clamp(100px, "+(p.size*18)+"vw, "+(p.size*166)+"px)":(p.size*10)+"vw");el.style.opacity=p.alpha}
 function applyLayout(){pos($("joystick"),layout.joystick);for(const b of document.querySelectorAll(".action")){const p=layout[b.dataset.action];b.style.left="auto";b.style.right="auto";b.style.bottom=p.y+"%";b.style.width="clamp(54px, "+(p.size*10)+"vw, "+(p.size*82)+"px)";b.style.opacity=p.alpha;b.style.position="absolute";b.style.left=p.x+"%";b.style.transform="translateX(-50%)"}}
 function makeWorld(){
@@ -115,16 +115,16 @@ function openSettings(){settingsOpen=true;$("settings").classList.add("open");cr
 function closeSettings(){settingsOpen=false;$("settings").classList.remove("open");if(editMode)toggleEdit(false)}
 function toggleEdit(on){editMode=on;$("layout-edit").classList.toggle("show",on);$("edit-layout").textContent=on?"配置編集を終了":"配置を編集";document.querySelectorAll(".action").forEach(b=>b.style.pointerEvents="auto");$("joystick").style.pointerEvents="auto"}
 function startDrag(e,el){dragging=el;try{el.setPointerCapture(e.pointerId)}catch(_){}}
-function dragMove(e){if(!dragging)return;const r=wrap.getBoundingClientRect(),x=clamp((e.clientX-r.left)/r.width*100,5,95),y=clamp(100-(e.clientY-r.top)/r.height*100,5,95);const id=dragging.id==="joystick"?"joystick":dragging.dataset.action;layout[id].x=x;layout[id].y=y;applyLayout()}
+function dragMove(e){if(!dragging)return;const r=wrap.getBoundingClientRect(),portrait=matchMedia("(orientation: portrait) and (max-width: 900px)").matches,px=portrait?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width,py=portrait?(r.right-e.clientX)/r.width:(e.clientY-r.top)/r.height,x=clamp(px*100,5,95),y=clamp(100-py*100,5,95);const id=dragging.id==="joystick"?"joystick":dragging.dataset.action;layout[id].x=x;layout[id].y=y;applyLayout()}
 function dragEnd(){dragging=null;saveLayout()}
 $("settings-open").addEventListener("click",openSettings);$("close-settings").addEventListener("click",closeSettings);$("edit-layout").addEventListener("click",()=>toggleEdit(!editMode));$("reset-layout").addEventListener("click",()=>{layout=JSON.parse(JSON.stringify(defaults));saveLayout();createSettings();applyLayout()});
 for(const el of [$("joystick"),...document.querySelectorAll(".action")]){el.addEventListener("pointerdown",e=>{if(editMode){e.preventDefault();startDrag(e,el)}});el.addEventListener("pointermove",e=>{if(editMode&&dragging===el)dragMove(e)});el.addEventListener("pointerup",()=>{if(editMode)dragEnd()});el.addEventListener("pointercancel",dragEnd)}
-$("joystick").addEventListener("pointerdown",e=>{if(editMode)return;stick.pointer=e.pointerId;try{$("joystick").setPointerCapture(e.pointerId)}catch(_){}updateStick(e)});$("joystick").addEventListener("pointermove",e=>{if(stick.pointer===e.pointerId&&!editMode)updateStick(e)});function updateStick(e){const r=$("joystick").getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=r.width*.34,n=Math.hypot(dx,dy)||1;stick.x=dx/Math.max(m,n);stick.y=dy/Math.max(m,n);$("stick").style.transform="translate("+stick.x*85+"%,"+stick.y*85+"%)"}
+$("joystick").addEventListener("pointerdown",e=>{if(editMode)return;stick.pointer=e.pointerId;try{$("joystick").setPointerCapture(e.pointerId)}catch(_){}updateStick(e)});$("joystick").addEventListener("pointermove",e=>{if(stick.pointer===e.pointerId&&!editMode)updateStick(e)});function updateStick(e){const r=$("joystick").getBoundingClientRect(),sx=e.clientX-(r.left+r.width/2),sy=e.clientY-(r.top+r.height/2),portrait=matchMedia("(orientation: portrait) and (max-width: 900px)").matches,dx=portrait?sy:-sx,dy=portrait?-sx:sy,m=Math.min(r.width,r.height)*.34,n=Math.hypot(dx,dy)||1;stick.x=dx/Math.max(m,n);stick.y=dy/Math.max(m,n);$("stick").style.transform="translate("+stick.x*85+"%,"+stick.y*85+"%)"}
 function releaseStick(e){if(stick.pointer===e.pointerId){stick.pointer=null;stick.x=0;stick.y=0;$("stick").style.transform="translate(0,0)"}}
 $("joystick").addEventListener("pointerup",releaseStick);$("joystick").addEventListener("pointercancel",releaseStick);
 
 function loop(t){const dt=Math.min((t-last)/1000||0,.04);last=t;if(!paused)step(dt);draw();requestAnimationFrame(loop)}
-window.addEventListener("resize",()=>{resize();makeWorld()});document.addEventListener("contextmenu",e=>e.preventDefault());buildActions();resize();makeWorld();applyLayout();requestAnimationFrame(loop);
+window.addEventListener("resize",resize);window.addEventListener("orientationchange",()=>setTimeout(resize,120));document.addEventListener("contextmenu",e=>e.preventDefault());buildActions();resize();makeWorld();applyLayout();requestAnimationFrame(loop);
 })();
 </script>
 </body></html>
