@@ -8,7 +8,9 @@
 - Six biomes, seasonal climate, local weather events (drought, cold fronts, rain, heat waves, floods and volcanic ash).
 - Procedural rivers and lakes with groundwater-linked water levels and flow variation.
 - Cave chambers with local microclimates, cave-adapted flora and shelter-seeking behavior.
-- Local geology, soil fertility, drainage, groundwater, plant succession, nutrient cycling and detritus decomposition.
+- Local geology, soil fertility, drainage, groundwater, plant succession, nutrient cycling, detritus decomposition and a bounded mycelial network that exchanges nutrients with nearby flora.
+- Burrowing/nest construction modifies local soil, drainage and groundwater; habitat changes feed back into local ecological fitness.
+- Regional ecosystem ledgers, observed food-web summaries and a persistent extinction archive.
 - Individual genetics and inheritance: speed, size, senses, metabolism, climate adaptation, personality, limb count/length, armor, appendages, camouflage, jaw strength, toxin, immunity, aquatic adaptation and burrowing.
 - Individual life stages, aging, condition, fitness, natural selection and resource-limited reproduction.
 - Seasonal breeding windows, parental care and seasonal migration.
@@ -16,14 +18,16 @@
 - Nests/refuges, shared shelter use, juvenile benefits, mutualistic symbionts, parasites and spore-borne disease pressure.
 - Regional population tracking, geographic isolation and lineage divergence.
 - Procedural creature silhouettes and trait-driven visual details.
-- Field encyclopedia with discovered species, population counts, regional distribution, diet, prey and lineage records.
+- Field encyclopedia with discovered species, population counts, regional soil/water summaries, food-web links, lineage records and extinction history.
 - Persistent local saves and bounded offline catch-up.
 
 ## Important implementation limits
 
 - The world is procedurally unbounded in the horizontal direction, but the browser still has finite memory and processing capacity.
-- The current flora population is capped at 900 and detritus at 1,200 records.
-- Rivers, lakes and caves are simplified ecological/visual systems, not full fluid dynamics or navigable multi-level terrain.
+- The current flora population is capped at 900, detritus at 1,200 records and the mycelial network at 500 patches. These are performance limits, not unlimited biological populations.
+- Regional ledgers are observational summaries; they are not yet a complete coarse-grained simulation of distant populations. World chunks and entities are not yet fully reclaimed, so very long sessions can still accumulate memory.
+- Rivers, lakes and caves are simplified ecological/visual systems, not full fluid dynamics or navigable multi-level terrain. The mycelial network is also a simplified local nutrient-exchange model, not a biologically complete fungal network.
+- Extinction records are generated from observed species reaching zero living individuals; they do not yet model resurrection or spontaneous reappearance of an extinct lineage.
 - Offline progress is simulated when the page is reopened; browser JavaScript does not continue executing while the app is closed. Catch-up is capped at 24 hours.
 - True always-on simulation, cross-device shared worlds, server-authoritative persistence, and large-scale background processing require a continuously running backend. This repository's static browser build does not provide that.
 - Ecosystem, disease, symbiosis, hydrology and speciation rules are simplified simulation models, not full biological or geological models.
