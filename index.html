@@ -25,8 +25,8 @@ button.primary{background:#55513d;border-color:#a39a70}
 .setting-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:13px 0;padding:10px;border:1px solid #343d36;background:#111816}.setting-row label{font-size:11px;color:#c8c5b7;display:block;margin-bottom:6px}.setting-row input{width:100%;accent-color:#aaa17b}
 #layout-edit{position:absolute;inset:0;z-index:6;display:none;pointer-events:none;border:2px dashed #c2b78b}
 #layout-edit.show{display:block}#layout-edit span{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#111b;padding:7px 12px;font-size:11px;white-space:nowrap}
-#rotate{display:none;position:absolute;inset:0;z-index:20;background:#080d0df5;align-items:center;justify-content:center;text-align:center;padding:25px;font-size:14px;letter-spacing:.08em}
-@media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}
+#rotate{display:none}
+@media (orientation:portrait) and (max-width:900px){#world-wrap{position:fixed;left:100vw;top:0;width:100dvh;height:100vw;transform:rotate(90deg);transform-origin:top left}#joystick{width:clamp(100px,18vh,166px)}.action{width:clamp(54px,10vh,82px)}}
 @media (max-height:430px) and (orientation:landscape){.brand,.stats{padding:4px 7px}#message{top:43px}#joystick{width:clamp(90px,18vh,130px)}.action{width:clamp(52px,16vh,70px)}}
 </style>
 </head>
@@ -40,7 +40,7 @@ button.primary{background:#55513d;border-color:#a39a70}
 <div id="actions"></div>
 <div id="layout-edit"><span>ボタンをドラッグして配置 ／ 完了は設定画面から</span></div>
 <div id="settings"><div class="panel"><h2>CONTROL SETTINGS</h2><p>操作パーツはフィールド上を自由に移動できます。サイズと透明度も個別に調整できます。変更はこのブラウザ内に保存されます。</p><div id="settings-controls"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button id="edit-layout" class="primary">配置を編集</button><button id="reset-layout">初期配置に戻す</button><button id="close-settings">閉じる</button></div><p>配置編集ではスティック・アクションボタンをドラッグできます。画面端の安全領域からはみ出さないように調整してください。</p></div></div>
-<div id="rotate">端末を横向きにすると、広いフィールドで遊べます。</div>
+
 </div></div>
 <script>
 (()=>{
