@@ -3,291 +3,114 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0b1012">
-<title>living-world | top-down ecology prototype</title>
+<meta name="theme-color" content="#171419">
+<title>Living World — The Unclassified Habitat</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;background:#050707;color:#aaa99b}
-*{box-sizing:border-box}html,body,#app{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#090d0e}body{overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
-#world-wrap{position:relative;width:100%;height:100%;overflow:hidden;background:#090d0c}canvas{display:block;width:100%;height:100%;touch-action:none}
-#topbar{position:absolute;top:max(9px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:2}
-.brand,.stats{background:#080b0be8;border:1px solid #343a34;padding:6px 9px;font-size:10px;letter-spacing:.12em;color:#9c9c8c;box-shadow:0 2px 14px #0009}.brand strong{display:block;font-size:12px;letter-spacing:.24em;color:#c1bdad;font-weight:500}.stats{display:flex;gap:12px}#life-panel{position:absolute;left:12px;top:58px;z-index:2;background:#080b0bd9;border:1px solid #343a34;padding:7px 10px;font-size:10px;color:#aaa995;line-height:1.65;pointer-events:none}#pause-game{position:absolute;right:12px;top:139px;z-index:4;background:#121917d9}#pause-screen{position:absolute;inset:0;z-index:7;display:none;place-items:center;background:#050909c9;backdrop-filter:blur(5px)}#pause-screen.open{display:grid}#pause-screen .pause-card{border:1px solid #555849;background:#0b1110f2;padding:22px 28px;text-align:center;min-width:220px}#pause-screen h2{font-size:18px;letter-spacing:.2em;font-weight:500}#pause-screen p{font-size:11px;color:#9c9c8d}
-#message{position:absolute;top:54px;left:50%;transform:translateX(-50%);background:#090d0de8;border:1px solid #48483e;padding:7px 12px;font-size:10px;letter-spacing:.08em;color:#b0aa95;white-space:nowrap;pointer-events:none;z-index:2}
-#settings-open{position:absolute;right:max(12px,env(safe-area-inset-right));top:93px;z-index:4;background:#121917d9}
-#joystick{position:absolute;left:7%;bottom:9%;width:clamp(112px,19vw,166px);aspect-ratio:1;border:1px solid #9c98804a;border-radius:50%;background:radial-gradient(circle,#11161377,#080b0b44 70%);touch-action:none;z-index:3}
-#stick{position:absolute;width:39%;height:39%;left:30.5%;top:30.5%;border-radius:50%;background:#77796b88;border:1px solid #aaa58a88;pointer-events:none}
-#actions{position:absolute;right:5%;bottom:8%;display:flex;align-items:flex-end;gap:12px;z-index:3}
-.action{width:clamp(58px,10vw,82px);aspect-ratio:1;border-radius:46% 54% 51% 49%;border:1px solid #8e8b776e;background:radial-gradient(circle at 35% 28%,#30352bdc,#0c1110ed 72%);color:#b9b5a4;font-size:10px;font-weight:500;letter-spacing:.12em;touch-action:none;display:grid;place-items:center;text-align:center;padding:5px}
-.action:active,.action.active{background:#665f45dd;border-color:#e0d3a0}
-button{font:inherit;color:#bdb9a8;background:#151a17;border:1px solid #505448;border-radius:2px;padding:8px 11px;font-size:11px;min-height:34px}
-button.primary{background:#393b30;border-color:#8d886e}
-#settings{position:absolute;inset:0;z-index:8;background:#080d0df2;display:none;overflow:auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-#settings.open{display:block}.panel{max-width:560px;margin:0 auto}.panel h2{font-size:16px;letter-spacing:.12em;margin:4px 0 8px}.panel p{font-size:11px;color:#a9aa9e;line-height:1.6}
-.setting-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:13px 0;padding:10px;border:1px solid #343d36;background:#111816}.setting-row label{font-size:11px;color:#c8c5b7;display:block;margin-bottom:6px}.setting-row input{width:100%;accent-color:#aaa17b}
-#layout-edit{position:absolute;inset:0;z-index:6;display:none;pointer-events:none;border:2px dashed #c2b78b}
-#layout-edit.show{display:block}#layout-edit span{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#111b;padding:7px 12px;font-size:11px;white-space:nowrap}
-#rotate{display:none}
-@media (orientation:portrait) and (max-width:900px){#world-wrap{position:fixed;left:100vw;top:0;width:100dvh;height:100vw;transform:rotate(90deg);transform-origin:top left}#joystick{width:clamp(100px,18vh,166px)}.action{width:clamp(54px,10vh,82px)}}
-@media (max-height:430px) and (orientation:landscape){.brand,.stats{padding:4px 7px}#message{top:43px}#joystick{width:clamp(90px,18vh,130px)}.action{width:clamp(52px,16vh,70px)}}
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;background:#171419;color:#e2d8ca}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171419;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage{position:absolute;width:100vh;height:100vw;left:100vw;top:0;transform-origin:top left;transform:rotate(90deg);overflow:hidden;background:#29232a}
+@media (orientation:landscape){#stage{width:100vw;height:100vh;left:0;top:0;transform:none}}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:0;pointer-events:none}
+#brand{position:absolute;left:18px;top:13px;font-size:10px;letter-spacing:.24em;color:#e5d6c1;text-shadow:0 2px 8px #171419}
+#readout{position:absolute;right:18px;top:13px;text-align:right;font-size:10px;letter-spacing:.1em;color:#e5d6c1;text-shadow:0 2px 8px #171419}
+#hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:10px;letter-spacing:.1em;color:#c8b6aa;white-space:nowrap;text-shadow:0 2px 8px #171419}
+#controls{position:absolute;inset:0;pointer-events:none}
+.pad{position:absolute;bottom:20px;display:flex;gap:9px;pointer-events:auto}
+#move{left:18px}#act{right:18px}
+.ctrl{width:48px;height:48px;border:1px solid #d9c6b766;border-radius:50%;background:#211d23bb;color:#eee0d1;font-size:19px;backdrop-filter:blur(5px);box-shadow:0 3px 14px #09080a66;touch-action:none}
+.ctrl:active,.ctrl.on{background:#a45b7c99;border-color:#edb5c9}
+#species{position:absolute;left:50%;bottom:17px;transform:translateX(-50%);font-size:10px;letter-spacing:.12em;color:#d8c9b9;background:#201c22bb;padding:7px 12px;border:1px solid #d9c6b733;border-radius:20px;white-space:nowrap}
+@media (max-height:420px){.ctrl{width:42px;height:42px}.pad{bottom:10px}#species{bottom:10px}}
 </style>
 </head>
 <body>
-<div id="app"><div id="world-wrap">
-<canvas id="world" aria-label="トップダウン形式の2D生態系"></canvas>
-<div id="topbar"><div class="brand"><strong>FIELD RECORD 12</strong>未分類生態域 / 観測中</div><div class="stats"><span id="clock">00:00</span><span id="pop">生物 0</span><span id="energy">活力 --</span></div></div>
-<div id="message">視界の外へ。音を立てるな。</div><div id="life-panel">個体：未確認<br>状態：探索<br>環境：薄明</div><button id="pause-game">Ⅱ</button><div id="pause-screen"><div class="pause-card"><h2>FIELD PAUSED</h2><p>生態系の時間を停止中</p><button id="resume-game" class="primary">観測に戻る</button></div></div>
-<button id="settings-open">設定</button>
-<div id="joystick" aria-label="移動スティック"><div id="stick"></div></div>
-<div id="actions"></div>
-<div id="layout-edit"><span>ボタンをドラッグして配置 ／ 完了は設定画面から</span></div>
-<div id="settings"><div class="panel"><h2>CONTROL SETTINGS</h2><p>操作パーツはフィールド上を自由に移動できます。サイズと透明度も個別に調整できます。変更はこのブラウザ内に保存されます。</p><div id="settings-controls"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button id="edit-layout" class="primary">配置を編集</button><button id="reset-layout">初期配置に戻す</button><button id="close-settings">閉じる</button></div><p>配置編集ではスティック・アクションボタンをドラッグできます。画面端の安全領域からはみ出さないように調整してください。</p></div></div>
-
-</div></div>
+<div id="stage"><canvas id="c"></canvas>
+<div id="hud"><div id="brand">FIELD RECORD 13 · UNCLASSIFIED HABITAT</div><div id="hint">霧の向こうにも、生態系は続いている。</div><div id="readout">生存個体 —<br>観測距離 —</div><div id="species">地表採餌種 · 成体</div></div>
+<div id="controls"><div class="pad" id="move"><button class="ctrl" data-key="left">←</button><button class="ctrl" data-key="right">→</button></div><div class="pad" id="act"><button class="ctrl" data-key="jump">↑</button><button class="ctrl" data-key="hide">◌</button></div></div>
+</div>
 <script>
 (()=>{
 "use strict";
-const $=id=>document.getElementById(id),canvas=$("world"),ctx=canvas.getContext("2d"),wrap=$("world-wrap");
-const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-let W=900,H=520,dpr=1,last=0,time=0,paused=false,player=null,creatures=[],plants=[],rocks=[],cover=[],worldSeed=0,respawnTimer=0,births=0,deaths=0;
-const defaults={
- joystick:{x:7,y:9,size:1,alpha:.72},
- hide:{x:73,y:27,size:1,alpha:.88},
- cycle:{x:80,y:47,size:.9,alpha:.9},
- dash:{x:84,y:12,size:.86,alpha:.82},
- eat:{x:91,y:34,size:.78,alpha:.82}
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d',{alpha:false});
+const stage=document.getElementById('stage'),readout=document.getElementById('readout'),speciesLabel=document.getElementById('species');
+let W=900,H=500,DPR=1,last=0,elapsed=0,cam=0,keys={left:false,right:false,jump:false,hide:false},jumpLock=false;
+const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
+function resize(){const r=stage.getBoundingClientRect();W=r.width;H=r.height;DPR=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+document.querySelectorAll('.ctrl').forEach(b=>{const k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;b.classList.add('on')},off=e=>{e.preventDefault();keys[k]=false;b.classList.remove('on')};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,off))});
+addEventListener('keydown',e=>{if(['ArrowLeft','a','ArrowRight','d',' ','ArrowUp','w'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true;if(e.key===' '||e.key==='ArrowUp'||e.key==='w')keys.jump=true;if(e.key==='Shift')keys.hide=true});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false;if(e.key===' '||e.key==='ArrowUp'||e.key==='w')keys.jump=false;if(e.key==='Shift')keys.hide=false});
+const species={
+ grazer:{name:'地表採餌種',size:1.0,hue:'#c6b09a',dark:'#55424a',accent:'#d85d91',speed:145,form:'slug'},
+ hunter:{name:'裂顎捕食種',size:1.22,hue:'#66505b',dark:'#211b24',accent:'#dc568d',speed:180,form:'stalker'},
+ crawler:{name:'触肢徘徊種',size:.7,hue:'#b39b83',dark:'#55434a',accent:'#d7a1a0',speed:105,form:'many'},
+ brute:{name:'装甲巨体',size:1.8,hue:'#746052',dark:'#30282c',accent:'#d46d8d',speed:65,form:'shell'},
+ skitter:{name:'微小多脚種',size:.48,hue:'#c3a47f',dark:'#51423c',accent:'#d45a94',speed:220,form:'insect'},
+ leech:{name:'吸着伸長種',size:1.12,hue:'#a86672',dark:'#38232f',accent:'#e18cae',speed:125,form:'eel'},
+ jelly:{name:'浮遊膜種',size:1.28,hue:'#d1c0b6',dark:'#68515f',accent:'#d96d9c',speed:75,form:'float'}
 };
-let layout=loadLayout(),stick={x:0,y:0,pointer:null},dragging=null,editMode=false,settingsOpen=false;
-function loadLayout(){try{return {...defaults,...JSON.parse(localStorage.getItem("lw-controls")||"{}")}}catch(e){return structuredClone(defaults)}}
-function saveLayout(){try{localStorage.setItem("lw-controls",JSON.stringify(layout))}catch(e){}}
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=wrap.clientWidth;H=wrap.clientHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(!worldSeed)makeWorld()}
-function pos(el,p){el.style.left=p.x+"%";el.style.bottom=p.y+"%";el.style.width=(el.id==="joystick"? "clamp(100px, "+(p.size*18)+"vw, "+(p.size*166)+"px)":(p.size*10)+"vw");el.style.opacity=p.alpha}
-function applyLayout(){pos($("joystick"),layout.joystick);for(const b of document.querySelectorAll(".action")){const p=layout[b.dataset.action];b.style.left="auto";b.style.right="auto";b.style.bottom=p.y+"%";b.style.width="clamp(54px, "+(p.size*10)+"vw, "+(p.size*82)+"px)";b.style.opacity=p.alpha;b.style.position="absolute";b.style.left=p.x+"%";b.style.transform="translateX(-50%)"}}
-function makeWorld(){
- worldSeed++;time=0;creatures=[];plants=[];rocks=[];cover=[];
- for(let i=0;i<18;i++)rocks.push({x:rand(40,W-40),y:rand(50,H-45),r:rand(12,28)});
- for(let i=0;i<16;i++)cover.push({x:rand(35,W-35),y:rand(45,H-40),r:rand(25,44),kind:i%2?"brush":"fungus"});
- for(let i=0;i<115;i++)plants.push({x:rand(15,W-15),y:rand(20,H-20),r:rand(2,5),energy:1});
- player={id:"you",type:"grazer",x:W*.28,y:H*.52,r:10,dir:0,energy:1,age:0,state:"探索",hidden:false,stamina:1,alive:true,traits:makeTraits("grazer"),memory:{threat:0,lastThreat:null,lastFood:null}};
- creatures.push(player);
- for(let i=0;i<19;i++)creatures.push(makeCreature("grazer"));
- for(let i=0;i<7;i++)creatures.push(makeCreature("hunter"));
- for(let i=0;i<13;i++)creatures.push(makeCreature("crawler"));
- for(let i=0;i<5;i++)creatures.push(makeCreature("brute"));
- for(let i=0;i<10;i++)creatures.push(makeCreature("skitter"));
- for(let i=0;i<5;i++)creatures.push(makeCreature("leech"));
- for(let i=0;i<4;i++)creatures.push(makeCreature("jelly"));
-}
-function makeTraits(type){
- const t={boldness:rand(.12,.88),curiosity:rand(.08,.95),sociability:rand(.05,.95),vigilance:rand(.12,.95),persistence:rand(.08,.95),aggression:rand(.05,.95),activity:rand(.15,.95)};
- if(type==="hunter"){t.aggression=rand(.35,.98);t.boldness=rand(.35,.95);t.vigilance=rand(.3,.98);t.sociability=rand(.02,.55)}
- if(type==="grazer"){t.vigilance=rand(.35,.98);t.sociability=rand(.12,.95);t.aggression=rand(.02,.48)}
- if(type==="crawler"){t.curiosity=rand(.35,.98);t.activity=rand(.1,.72);t.sociability=rand(.02,.65)}
- return t
-}
-function makeCreature(type){const ranges={hunter:[.78,1.3,14],crawler:[.55,1.25,5.5],grazer:[.72,1.42,8],brute:[1.35,2.05,18],skitter:[.48,.82,4.2],leech:[.78,1.35,9],jelly:[.8,1.55,11]};const q=ranges[type]||ranges.grazer,scale=rand(q[0],q[1]);return {id:Math.random().toString(36).slice(2,7),type,x:rand(25,W-25),y:rand(25,H-25),r:q[2]*scale,scale,alive:true,variant:Math.floor(rand(0,6)),feelers:Math.floor(rand(2,9)),dir:rand(0,Math.PI*2),vx:0,vy:0,energy:rand(.55,1),age:0,state:"探索",alert:0,target:null,think:rand(.2,1.2),cool:0,repro:rand(18,42),traits:makeTraits(type),memory:{threat:0,lastThreat:null,lastFood:null}}}
-function blocked(x,y,r){return rocks.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+2)}
-function inCover(c){return cover.some(o=>Math.hypot(o.x-c.x,o.y-c.y)<o.r*.78)}
-function lineBlocked(a,b){for(const o of [...rocks,...cover]){const vx=b.x-a.x,vy=b.y-a.y,t=clamp(((o.x-a.x)*vx+(o.y-a.y)*vy)/(vx*vx+vy*vy||1),0,1);if(Math.hypot(a.x+vx*t-o.x,a.y+vy*t-o.y)<o.r*.83)return true}return false}
-function visible(h,p){if(p.hidden)return false;const d=dist(h,p);if(d>235||lineBlocked(h,p))return false;const ang=Math.atan2(p.y-h.y,p.x-h.x),diff=Math.atan2(Math.sin(ang-h.dir),Math.cos(ang-h.dir));return Math.abs(diff)<.62}
-function choosePrey(h){let best=null,score=Infinity;for(const c of creatures){if(!["grazer","skitter","leech","jelly"].includes(c.type)||!c.alive)continue;const d=dist(h,c);if(d>260)continue;const s=d+(c.hidden?125:0)+(lineBlocked(h,c)?90:0)+(c===player?8:0)+(1-h.traits.boldness)*24-(h.traits.persistence*13);if(s<score){score=s;best=c}}return best}
-function move(c,angle,speed,dt){c.vx??=0;c.vy??=0;const turn={brute:1.8,jelly:1.25,leech:3.2,crawler:5.5,skitter:8,hunter:4.8,grazer:3.7}[c.type]||3.5;let da=Math.atan2(Math.sin(angle-c.dir),Math.cos(angle-c.dir));c.dir+=da*Math.min(1,turn*dt);const accel={brute:34,jelly:25,leech:62,crawler:88,skitter:175,hunter:105,grazer:92}[c.type]||80;let tx=Math.cos(c.dir)*speed,ty=Math.sin(c.dir)*speed;if(c.type==="jelly"){tx+=Math.sin(time*1.7+c.id.length)*9;ty+=Math.cos(time*1.3+c.x*.02)*8}const blend=1-Math.exp(-accel*dt/Math.max(1,speed+12));c.vx+=(tx-c.vx)*blend;c.vy+=(ty-c.vy)*blend;const nx=c.x+c.vx*dt,ny=c.y+c.vy*dt;if(!blocked(nx,c.y,c.r))c.x=clamp(nx,c.r,W-c.r);else c.vx*=-.18;if(!blocked(c.x,ny,c.r))c.y=clamp(ny,c.r,H-c.r);else c.vy*=-.18}
-function step(dt){
- time+=dt;
- for(const p of plants)p.energy=Math.min(1,p.energy+dt*.009);
- if(plants.length<155&&Math.random()<dt*.12)plants.push({x:rand(12,W-12),y:rand(12,H-12),r:rand(2,5),energy:.45});
- for(const c of creatures){if(!c.alive)continue;c.age+=dt;c.cool=Math.max(0,c.cool-dt);c.repro-=dt;c.energy-=dt*(c.type==="hunter"?.0028:c.type==="crawler"?.0011:.0018);
-  const lifespan=c.type==="hunter"?520:c.type==="crawler"?360:440;if(c.age>lifespan){c.alive=false;deaths++;continue}
-  if(c.energy<=0){c.alive=false;if(c===player){player.alive=false;$("message").textContent="この個体は生涯を終えた。世界はそのまま続いていく。"}continue}
-  if(c.type==="hunter"){
-   const prey=choosePrey(c),sees=prey&&visible(c,prey);
-   if(sees){c.target=prey;c.alert=Math.min(1,c.alert+dt*(1.0+c.traits.vigilance*1.5));c.state="発見";c.memory.lastThreat={x:prey.x,y:prey.y};}
-   else{c.alert=Math.max(0,c.alert-dt*(.18+c.traits.persistence*.34));if(c.alert<.18)c.target=null;c.state=c.alert>.25?"捜索":"巡回"}
-   if(c.target){const a=Math.atan2(c.target.y-c.y,c.target.x-c.x);const chase=c.alert>.6?78:52;move(c,a,chase*(.82+c.traits.activity*.35),dt);if(dist(c,c.target)<c.r+c.target.r+4&&c.cool===0){if(c.target===player){player.energy=Math.max(0,player.energy-.35);player.hidden=false;$("message").textContent="捕食者に追いつかれた！ 距離を取ろう";c.cool=2.4}else{c.target.alive=false;c.energy=Math.min(1.3,c.energy+.35);c.cool=3}}}
-   else{c.think-=dt;if(c.think<=0){c.dir+=rand(-1.6,1.6)*(1.15-c.traits.curiosity*.45);c.think=rand(.5,1.7)*(1.2-c.traits.activity*.35)}move(c,c.dir,18+c.traits.curiosity*18,dt)}
-  }else if(c!==player){
-   c.think-=dt;
-   let threat=null,threatScore=Infinity;
-   if(["grazer","skitter","leech","jelly"].includes(c.type)){for(const h of creatures){if(h.type!=="hunter")continue;const d=dist(c,h);if(d<190&&d/(.5+c.traits.vigilance)<threatScore){threat=h;threatScore=d/(.5+c.traits.vigilance)}}}
-   if(threat&&dist(c,threat)<150){
-    c.memory.threat=Math.min(1,c.memory.threat+dt*(.35+c.traits.vigilance));
-    c.memory.lastThreat={x:threat.x,y:threat.y};
-    const away=Math.atan2(c.y-threat.y,c.x-threat.x);
-    const flee=clamp((150-dist(c,threat))/150,0,1);
-    c.dir=away+rand(-.35,.35)*(1-c.traits.vigilance);
-    c.state=c.traits.boldness>.72?"警戒":"逃走";
-    move(c,c.dir,(24+c.traits.activity*25)*(1+flee*.65),dt);
-   }else{
-    c.memory.threat=Math.max(0,c.memory.threat-dt*.12);
-    if(c.type==="grazer"&&c.traits.sociability>.58){
-     let nearest=null,nd=Infinity;for(const other of creatures){if(other===c||other.type!=="grazer")continue;const d=dist(c,other);if(d<nd){nd=d;nearest=other}}
-     if(nearest&&nd>34&&nd<180&&Math.random()<c.traits.sociability*.035){c.dir=Math.atan2(nearest.y-c.y,nearest.x-c.x)}
-    }
-    if(c.type==="crawler"&&c.traits.curiosity>.65&&Math.random()<dt*.12)c.dir+=rand(-2.4,2.4);
-    if(c.type==="skitter"&&Math.random()<dt*(.8+c.traits.curiosity))c.dir+=rand(-1.25,1.25);
-    if(c.type==="jelly"&&Math.random()<dt*.35)c.dir+=rand(-.8,.8);
-    if(c.type==="leech"&&c.traits.persistence>.55&&c.memory.lastFood&&Math.random()<dt*.2)c.dir=Math.atan2(c.memory.lastFood.y-c.y,c.memory.lastFood.x-c.x);
-    c.think-=dt;if(c.think<=0){const turn=rand(-1.5,1.5)*(1.25-c.traits.curiosity*.55);c.dir+=turn;c.think=rand(.35,1.8)*(1.25-c.traits.activity*.35)}
-    move(c,c.dir,({crawler:9,skitter:42,jelly:13,leech:16,brute:10,grazer:18}[c.type]||18)+c.traits.activity*({crawler:9,skitter:30,jelly:8,leech:12,brute:7,grazer:22}[c.type]||22),dt);
-   }
-   if(c.energy<.72){const f=plants.reduce((a,b)=>dist(c,a)<dist(c,b)?a:b,plants[0]);if(f&&dist(c,f)<c.r+f.r+7){c.energy=Math.min(1,c.energy+(c.type==="crawler"?.1:.18));f.energy=Math.max(0,f.energy-.22);c.memory.lastFood={x:f.x,y:f.y}}}
-  }
- }
- creatures=creatures.filter(c=>c.alive);
- // Reproduction blends parental traits and introduces small mutations.
- if(creatures.length<72){for(const c of creatures){if(c===player||c.repro>0||c.energy<.78||c.age<28)continue;const mate=creatures.find(o=>o!==c&&o!==player&&o.type===c.type&&o.repro<=0&&o.energy>.78&&o.age>28&&dist(c,o)<24);if(!mate)continue;const child=makeCreature(c.type);child.x=clamp((c.x+mate.x)/2+rand(-12,12),child.r,W-child.r);child.y=clamp((c.y+mate.y)/2+rand(-12,12),child.r,H-child.r);for(const key of Object.keys(c.traits))child.traits[key]=clamp((c.traits[key]+mate.traits[key])/2+rand(-.09,.09),.02,.98);child.energy=.72;child.age=0;child.repro=rand(30,55);c.energy-=.18;mate.energy-=.18;c.repro=mate.repro=rand(35,65);creatures.push(child);births++;break}}
- if(!player.alive){respawnTimer+=dt;if(respawnTimer>3){const next=makeCreature("grazer");next.id="you";next.x=rand(W*.15,W*.85);next.y=rand(H*.15,H*.85);next.energy=.85;next.stamina=1;next.alive=true;next.hidden=false;player=next;creatures.push(player);respawnTimer=0;$("message").textContent="新しい個体として生態域へ戻った。世界は続いている。"}}
- if(player.alive){player.hidden=inCover(player);if(stick.pointer!==null&&Math.hypot(stick.x,stick.y)>.12){const a=Math.atan2(stick.y,stick.x);move(player,a,({brute:42,skitter:128,jelly:48,leech:58,crawler:66}[player.type]||90)*Math.hypot(stick.x,stick.y),dt);player.hidden=inCover(player)}else move(player,player.dir,0,dt);player.energy=Math.max(0,player.energy-dt*(player.hidden?.0012:.002));player.stamina=Math.min(1,player.stamina+dt*.12)}
-}
-
-function drawCreatureBase(c){
- const s=Math.max(.48,c.r/12),t=time,seed=(c.variant||0)*1.71+(String(c.id||"x").charCodeAt(0)||1)*.13;
- const gait=t*(c.type==="skitter"?13:c.type==="brute"?2.1:c.type==="jelly"?2.8:5.2)+seed;
- const pulse=Math.sin(gait),breath=1+Math.sin(t*2.1+seed)*.035;
- const palettes={
-  grazer:["#d5c4a4","#8d725f","#493d3b","#d94f9b"],
-  hunter:["#302a2d","#66505a","#17191e","#d54b88"],
-  crawler:["#b6a17e","#6d6555","#383a35","#bd5d88"],
-  brute:["#493a38","#80604f","#211e23","#dc6c89"],
-  skitter:["#c1a06f","#76634d","#332c2a","#d75d9b"],
-  leech:["#7c464f","#bb6976","#35252d","#e18aab"],
-  jelly:["#9aafaa","#547c78","#30464c","#e18cbd"]
- };
- const p=palettes[c.type]||palettes.grazer;
- const organic=(x,y,rx,ry,rot=0)=>{
-  const g=ctx.createRadialGradient(x-rx*.28,y-ry*.4,1,x,y,Math.max(rx,ry)*1.15);
-  g.addColorStop(0,p[0]);g.addColorStop(.58,p[1]);g.addColorStop(1,p[2]);return g;
- };
- const strokeLimb=(pts,width,color,phase=0)=>{
-  ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
-  for(let i=1;i<pts.length-1;i+=2)ctx.quadraticCurveTo(pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1]);
-  if(pts.length%2===0)ctx.lineTo(pts[pts.length-1][0],pts[pts.length-1][1]);
-  ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
-  ctx.strokeStyle="rgba(244,207,183,.20)";ctx.lineWidth=Math.max(.55,width*.19);ctx.stroke();
- };
- ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.dir);ctx.scale(s,s);
- ctx.fillStyle="rgba(8,10,12,.36)";ctx.beginPath();ctx.ellipse(-1,10,25,8,-.08,0,Math.PI*2);ctx.fill();
- // Appendages are painted as broad, tapered organic forms rather than wire-like lines.
- if(["hunter","brute","skitter","crawler"].includes(c.type)){
-  const n=c.type==="skitter"?8:c.type==="brute"?6:6;
-  for(let i=0;i<n;i++){
-   const side=i%2?1:-1,row=Math.floor(i/2),x=(row-1)*7;
-   const wave=Math.sin(gait+i*1.9)* (c.type==="brute"?1.5:c.type==="skitter"?5:3.4);
-   const knee=[x+side*7+wave*.4,side*(c.type==="brute"?12:10)];
-   const foot=[x+side*(c.type==="brute"?17:18)+wave,side*(c.type==="brute"?20:19)+wave*.4];
-   strokeLimb([[x,side*2], [knee[0]-side*3,side*5],knee,[foot[0]-side*3,foot[1]-side*4],foot],c.type==="brute"?4.8:c.type==="skitter"?1.8:2.7,p[2]);
-   ctx.fillStyle=p[1];ctx.beginPath();ctx.ellipse(knee[0],knee[1],c.type==="brute"?3.3:2,2.7,.4,0,Math.PI*2);ctx.fill();
-   ctx.fillStyle=p[3];ctx.beginPath();ctx.ellipse(foot[0],foot[1],1.5,.8,side*.3,0,Math.PI*2);ctx.fill();
-  }
- }
- if(c.type==="grazer"||c.type==="crawler"){
-  const n=c.type==="grazer"?5:7;
-  for(let i=0;i<n;i++){
-   const a=(c.type==="grazer"?-2.5+i*1.25:i*Math.PI*2/n),w=Math.sin(t*3+seed+i)*3;
-   const end=[Math.cos(a)*(c.type==="grazer"?22:15)+w,Math.sin(a)*(c.type==="grazer"?18:14)];
-   strokeLimb([[Math.cos(a)*5,Math.sin(a)*4],[Math.cos(a)*10+w,Math.sin(a)*9],[end[0],end[1]]],c.type==="grazer"?2.7:1.8,i%2?p[1]:p[3]);
-   ctx.fillStyle=p[3];ctx.beginPath();ctx.arc(end[0],end[1],1.8,0,Math.PI*2);ctx.fill();
-  }
- }
- if(c.type==="leech"){
-  for(let k=-1;k<=1;k++){
-   const wave=Math.sin(t*3+seed+k)*4;
-   strokeLimb([[15,k*2],[22,k*5+wave],[27,k*10+wave*1.3]],3.8,p[3]);
-  }
-  ctx.beginPath();for(let i=0;i<=18;i++){const x=17-i*1.9,y=Math.sin(i*.52+t*3+seed)*(2.2+i*.12);if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
-  ctx.lineWidth=9;ctx.lineCap="round";ctx.strokeStyle=p[2];ctx.stroke();ctx.lineWidth=5;ctx.strokeStyle=p[1];ctx.stroke();
- }
- if(c.type==="jelly"){
-  for(let i=0;i<8;i++){
-   const x=-13+i*3.7,wave=Math.sin(t*2.4+seed+i*.9)*6;
-   strokeLimb([[x,5],[x-5+wave,-1],[x+wave,15],[x-4+wave,27+(i%3)*5]],1.8,i%2?p[1]:p[3]);
-  }
- }
- // Species silhouettes: asymmetrical, hand-shaped masses with overlapping tissue layers.
- if(c.type==="grazer"){
-  ctx.fillStyle=organic(0,0,22,15);ctx.beginPath();ctx.moveTo(20,-1);ctx.bezierCurveTo(17,-13,7,-17,-2,-12);ctx.bezierCurveTo(-10,-17,-24,-9,-21,2);ctx.bezierCurveTo(-18,13,-5,17,4,12);ctx.bezierCurveTo(15,17,24,9,20,-1);ctx.fill();
-  ctx.fillStyle=p[3];ctx.beginPath();ctx.moveTo(-13,-7);ctx.quadraticCurveTo(-4,-17,5,-9);ctx.quadraticCurveTo(0,-1,-12,5);ctx.quadraticCurveTo(-19,1,-13,-7);ctx.fill();
-  ctx.fillStyle="rgba(241,218,194,.55)";ctx.beginPath();ctx.ellipse(4,-6,6,3,-.5,0,Math.PI*2);ctx.fill();
- }else if(c.type==="hunter"){
-  ctx.fillStyle=organic(0,0,28,12);ctx.beginPath();ctx.moveTo(27,0);ctx.bezierCurveTo(18,-12,5,-10,-4,-7);ctx.bezierCurveTo(-15,-16,-30,-8,-27,1);ctx.bezierCurveTo(-22,10,-9,9,-1,7);ctx.bezierCurveTo(12,14,23,9,27,0);ctx.fill();
-  ctx.fillStyle=p[3];ctx.beginPath();ctx.moveTo(8,-7);ctx.quadraticCurveTo(21,-14,25,-3);ctx.quadraticCurveTo(16,1,8,-7);ctx.fill();
-  ctx.fillStyle=p[1];ctx.beginPath();ctx.ellipse(-10,0,8,7,-.2,0,Math.PI*2);ctx.fill();
-  for(let i=0;i<4;i++){ctx.fillStyle=p[2];ctx.beginPath();ctx.moveTo(13+i*2,-4+i*2);ctx.lineTo(19+i*2,-7+i*2);ctx.lineTo(17+i*2,-1+i*2);ctx.fill()}
- }else if(c.type==="brute"){
-  ctx.fillStyle=organic(0,0,29,20);ctx.beginPath();ctx.moveTo(25,-2);ctx.bezierCurveTo(22,-18,8,-22,-2,-15);ctx.bezierCurveTo(-17,-23,-30,-10,-26,5);ctx.bezierCurveTo(-21,20,-3,20,7,15);ctx.bezierCurveTo(19,18,30,9,25,-2);ctx.fill();
-  for(let i=0;i<5;i++){const x=-20+i*10;ctx.fillStyle=i%2?p[1]:p[2];ctx.beginPath();ctx.moveTo(x-7,-7);ctx.quadraticCurveTo(x-3,-22-(i%2)*4,x+4,-17);ctx.quadraticCurveTo(x+10,-9,x+6,7);ctx.quadraticCurveTo(x,13,x-7,-7);ctx.fill();ctx.strokeStyle="rgba(225,194,157,.24)";ctx.lineWidth=1;ctx.stroke()}
-  ctx.fillStyle=p[3];ctx.beginPath();ctx.ellipse(19,-7,5,2,-.4,0,Math.PI*2);ctx.fill();
- }else if(c.type==="skitter"){
-  ctx.fillStyle=organic(0,0,15,9);ctx.beginPath();ctx.moveTo(14,0);ctx.bezierCurveTo(10,-9,2,-8,-2,-4);ctx.bezierCurveTo(-11,-10,-17,-2,-12,5);ctx.bezierCurveTo(-5,11,8,8,14,0);ctx.fill();
-  for(let i=0;i<4;i++){ctx.fillStyle=i%2?p[1]:p[3];ctx.beginPath();ctx.ellipse(-8+i*5,-1-(i%2)*3,3,4,.3,0,Math.PI*2);ctx.fill()}
- }else if(c.type==="leech"){
-  ctx.fillStyle=organic(-1,0,24,8);ctx.beginPath();ctx.moveTo(23,0);ctx.bezierCurveTo(16,-8,8,-5,1,-3);ctx.bezierCurveTo(-10,-10,-22,-5,-24,1);ctx.bezierCurveTo(-17,9,-7,6,2,4);ctx.bezierCurveTo(12,9,21,6,23,0);ctx.fill();
-  ctx.fillStyle=p[3];ctx.beginPath();ctx.ellipse(20,0,5,7,.2,0,Math.PI*2);ctx.fill();
- }else{
-  ctx.fillStyle=organic(-2,-7,20,18);ctx.beginPath();ctx.moveTo(17,0);ctx.bezierCurveTo(23,-13,8,-24,-4,-18);ctx.bezierCurveTo(-20,-16,-23,-2,-14,9);ctx.bezierCurveTo(-7,20,10,14,17,0);ctx.fill();
-  ctx.fillStyle="rgba(228,207,213,.25)";ctx.beginPath();ctx.ellipse(-3,-9,10,5,-.4,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle="rgba(226,202,218,.6)";ctx.lineWidth=1.1;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-12+i*5,-8);ctx.quadraticCurveTo(-3+i*2,-18,10,0);ctx.stroke()}
- }
- // Face is reduced to sensory pits; avoid mascot-like paired eyes.
- const eyeX=c.type==="hunter"?17:c.type==="brute"?17:c.type==="jelly"?8:10;
- ctx.fillStyle="#17151b";ctx.beginPath();ctx.ellipse(eyeX,-3,2.1,2.8,-.25,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="rgba(255,220,211,.65)";ctx.beginPath();ctx.arc(eyeX-.5,-4, .7,0,Math.PI*2);ctx.fill();
- // Hand-painted pigment patches, scars and uneven highlights.
- for(let i=0;i<12;i++){
-  const a=i*2.399+seed,rr=5+((i*13)%17),x=Math.cos(a)*rr,y=Math.sin(a)*rr*.58;
-  ctx.fillStyle=i%3===0?"rgba(245,191,178,.16)":"rgba(18,16,21,.17)";
-  ctx.beginPath();ctx.ellipse(x,y,.8+(i%3),.45+(i%2)*.7,a,0,Math.PI*2);ctx.fill();
- }
- ctx.strokeStyle="rgba(244,214,194,.22)";ctx.lineWidth=.8;
- for(let i=0;i<5;i++){const x=-13+i*6,y=Math.sin(seed+i*1.7)*6;ctx.beginPath();ctx.moveTo(x-2,y-1);ctx.quadraticCurveTo(x,y+2,x+3,y+.5);ctx.stroke()}
- ctx.restore();
- if(c===player){ctx.strokeStyle="#d2c49a99";ctx.lineWidth=1.1;ctx.setLineDash([2,4]);ctx.beginPath();ctx.arc(c.x,c.y,Math.max(17,c.r+7),0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);if(c.hidden){ctx.fillStyle="#d0c4a0";ctx.font="9px sans-serif";ctx.fillText("遮蔽",c.x-10,c.y-c.r-10)}}
-}
-function drawCreature(c){
- ctx.save();ctx.filter="saturate(1.08) contrast(1.04)";
- drawCreatureBase(c);
+const platforms=[
+{x:-500,y:H*.79,w:1200},{x:790,y:H*.69,w:440},{x:1300,y:H*.82,w:720},{x:2050,y:H*.7,w:430},{x:2490,y:H*.84,w:850},{x:3380,y:H*.72,w:560},{x:3970,y:H*.81,w:950},{x:4950,y:H*.68,w:600},{x:5580,y:H*.82,w:1100}
+];
+const worldW=6700;
+const player={x:160,y:0,vx:0,vy:0,ground:false,dir:1,energy:1,hidden:false,type:'grazer',age:0};
+function floorAt(x){let best=H*.86;for(const p of platforms)if(x>=p.x&&x<=p.x+p.w)best=Math.min(best,p.y);return best}
+player.y=floorAt(player.x)-23;
+const creatures=[];
+function addCreature(type,x,y,scale=1){const d=species[type];creatures.push({id:creatures.length,type,x,y,vx:rand(-20,20),vy:0,dir:Math.random()<.5?-1:1,scale:scale*d.size,phase:rand(0,TAU),energy:rand(.5,1),age:rand(10,100),ground:true,homeX:x,alert:0})}
+for(let i=0;i<86;i++){const types=Object.keys(species),type=types[Math.floor(Math.random()*types.length)],x=rand(260,worldW-100),y=floorAt(x)-rand(10,110);addCreature(type,x,y,rand(.65,1.25))}
+for(let i=0;i<7;i++)addCreature('brute',600+i*850,floorAt(600+i*850)-20,rand(.8,1.25));
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function blob(points,fill,stroke=null,lw=1){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++){const p=points[i],q=points[(i+1)%points.length];ctx.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
+function pigment(x,y,rx,ry,base,dark,seed){const g=ctx.createRadialGradient(x-rx*.3,y-ry*.42,1,x,y,Math.max(rx,ry)*1.2);g.addColorStop(0,base);g.addColorStop(.65,base);g.addColorStop(1,dark);return g}
+function limb(ax,ay,bx,by,cx,cy,width,color){ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(bx,by,cx,cy);ctx.lineCap='round';ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(bx-1,by-1,cx,cy);ctx.strokeStyle='rgba(240,211,192,.19)';ctx.lineWidth=Math.max(.6,width*.17);ctx.stroke()}
+function drawCreature(o,now,isPlayer=false){const d=species[o.type],s=o.scale||d.size,phase=now*3+o.phase,walk=Math.sin(phase*(o.type==='skitter'?2:1)),breath=1+Math.sin(now*2+o.phase)*.035;
+ctx.save();ctx.translate(o.x-cam,o.y);ctx.scale(s,s);ctx.scale(o.dir||1,1);
+ctx.fillStyle='rgba(12,9,15,.24)';ctx.beginPath();ctx.ellipse(0,7,22,5,0,0,TAU);ctx.fill();
+const c=d,accent=c.accent,dark=c.dark,base=c.hue;
+function appendages(count,len,width,offset=0){for(let i=0;i<count;i++){const side=i%2?1:-1,row=Math.floor(i/2),x=-8+row*8;const swing=walk*3.8+Math.sin(phase+i*1.6)*2;limb(x,0,x+side*len*.45,side*len*.35+swing,x+side*len,side*len*.7+swing,width,dark)}}
+if(o.type==='grazer'){appendages(4,18,2.5);blob([[-23,-1],[-19,-12],[-8,-17],[5,-13],[18,-7],[23,1],[15,11],[1,13],[-14,9],[-23,4]],pigment(0,0,25,17,base,dark));blob([[-10,-10],[0,-16],[10,-9],[4,-3],[-8,-2]],accent);for(let i=0;i<3;i++){const x=-9+i*9;limb(x,-10,x-7,-21+Math.sin(phase+i)*2,x-11,-27,1.8,accent)}}
+if(o.type==='hunter'){appendages(6,22,2.8);blob([[-29,0],[-22,-9],[-9,-13],[4,-10],[18,-7],[28,-1],[20,8],[5,10],[-11,8],[-25,5]],pigment(0,0,31,15,base,dark));blob([[10,-8],[25,-11],[31,-2],[21,1]],accent);for(let i=0;i<4;i++)blob([[18+i*2,-2+i*2],[25+i*2,-6+i*2],[23+i*2,1+i*2]],'#21151f')}
+if(o.type==='crawler'||o.type==='skitter'){appendages(o.type==='skitter'?10:8,o.type==='skitter'?15:21,o.type==='skitter'?1.4:2);blob([[-15,0],[-11,-8],[-2,-11],[9,-8],[15,-1],[10,7],[-2,9],[-13,5]],pigment(0,0,17,11,base,dark));for(let i=0;i<4;i++){const x=-10+i*6;blob([[x,-5],[x+3,-10],[x+6,-5],[x+2,0]],i%2?accent:base)}}
+if(o.type==='brute'){appendages(6,24,5);blob([[-32,1],[-28,-13],[-16,-20],[-4,-18],[7,-23],[23,-14],[31,-2],[24,13],[7,18],[-13,15],[-29,9]],pigment(0,0,34,24,base,dark));for(let i=0;i<5;i++){const x=-24+i*12;blob([[x-7,-9],[x-3,-23-(i%2)*4],[x+5,-21],[x+9,-8],[x+2,-2]],i%2?dark:'#92735e','#211b20',.7)}blob([[13,-12],[22,-18],[27,-9]],accent)}
+if(o.type==='leech'){ctx.beginPath();ctx.moveTo(30,0);for(let i=0;i<=16;i++){const x=30-i*3.7,y=Math.sin(i*.55+phase)*4;ctx.lineTo(x,y)}for(let i=16;i>=0;i--){const x=30-i*3.7,y=Math.sin(i*.55+phase)*4+8;ctx.lineTo(x,y)}ctx.closePath();ctx.fillStyle=pigment(0,0,31,13,base,dark);ctx.fill();for(let i=0;i<3;i++)limb(15-i*8,1,23-i*9,8+Math.sin(phase+i)*3,27-i*10,14,2,accent);blob([[24,-2],[33,-5],[35,1],[28,5]],accent)}
+if(o.type==='jelly'){ctx.save();ctx.translate(0,-7+Math.sin(phase)*3);blob([[-19,1],[-20,-11],[-12,-20],[1,-23],[15,-17],[21,-5],[15,2],[1,6],[-12,5]],pigment(0,0,22,24,base,dark),'rgba(241,211,207,.4',.8);ctx.globalAlpha=.75;for(let i=0;i<7;i++){const x=-15+i*5,w=Math.sin(phase+i)*5;limb(x,1,x+w,14,x+w+Math.sin(phase+i*.8)*4,29+(i%3)*4,2.2,i%2?accent:'#e3c6bd')}ctx.restore()}
+ // Shared hand-painted flecks, scars and wet highlights.
+ for(let i=0;i<13;i++){const x=Math.sin(i*12.3+o.phase)*17,y=Math.cos(i*7.7+o.phase)*8;ctx.fillStyle=i%3===0?'rgba(247,202,194,.25)':'rgba(20,13,20,.16)';ctx.beginPath();ctx.ellipse(x,y,rand(.5,1.6),rand(.4,1.2),i,0,TAU);ctx.fill()}
+ ctx.fillStyle='#17131a';ctx.beginPath();ctx.ellipse(o.type==='hunter'?20:10,-4,1.9,2.5,0,0,TAU);ctx.fill();ctx.fillStyle='rgba(255,226,215,.7)';ctx.beginPath();ctx.arc(o.type==='hunter'?19:9,-5,.7,0,TAU);ctx.fill();
  ctx.restore();
 }
-function draw(){
- ctx.clearRect(0,0,W,H);
- // Layered weathered habitat: distant ruins, damp earth and exposed roots.
- const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#343b34");sky.addColorStop(.28,"#59604a");sky.addColorStop(.62,"#333b31");sky.addColorStop(1,"#171f1d");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
- ctx.save();ctx.globalAlpha=.52;ctx.fillStyle="#202a27";ctx.beginPath();ctx.moveTo(0,H*.34);for(let x=0;x<=W+80;x+=45){const n=Math.sin(x*.017+worldSeed)*13+Math.sin(x*.043)*7;ctx.lineTo(x,H*.27+n);ctx.lineTo(x+18,H*.27+n-18);ctx.lineTo(x+36,H*.3+n)}ctx.lineTo(W,H*.62);ctx.lineTo(0,H*.62);ctx.closePath();ctx.fill();ctx.restore();
- ctx.save();for(let i=0;i<Math.ceil(W/150)+2;i++){const x=i*150-35+(worldSeed%3)*9,h=H*(.38+((i*17)%31)/100);ctx.fillStyle=i%2?"#465044":"#242f2c";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+22,0);ctx.lineTo(x+18,h);ctx.lineTo(x+7,h+18);ctx.lineTo(x-5,h+11);ctx.closePath();ctx.fill();ctx.fillStyle="#151f1e";ctx.fillRect(x+5,h*.35,7,Math.max(18,h*.3));ctx.strokeStyle="#78806a55";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+22,0);ctx.lineTo(x+18,h);ctx.stroke()}ctx.restore();
- const soil=ctx.createLinearGradient(0,H*.48,0,H);soil.addColorStop(0,"#41483a");soil.addColorStop(.3,"#303a32");soil.addColorStop(1,"#1c2826");ctx.fillStyle=soil;ctx.fillRect(0,H*.48,W,H*.52);
- ctx.save();ctx.globalAlpha=.3;for(let i=0;i<9;i++){const y=H*.53+i*H*.055;ctx.strokeStyle=i%2?"#8b8a68":"#172522";ctx.lineWidth=i%3===0?5:2;ctx.beginPath();ctx.moveTo(0,y+Math.sin(i*4)*8);ctx.bezierCurveTo(W*.32,y-9,W*.68,y+12,W,y-5);ctx.stroke()}ctx.restore();
- ctx.save();ctx.lineCap="round";for(let i=0;i<5;i++){const x=(i*233+91)%W,y=H*(.22+(i%3)*.19),len=W*(.18+(i%2)*.08);ctx.strokeStyle="#111b1a";ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+len,y+8);ctx.stroke();ctx.strokeStyle="#69705b";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,y-2);ctx.lineTo(x+len,y+6);ctx.stroke();ctx.strokeStyle="#1a2420";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+len,y+6);ctx.lineTo(x+len+9,y+18);ctx.stroke()}for(let i=0;i<13;i++){const x=(i*97+43)%W,y=H*.04;ctx.strokeStyle="#73785a";ctx.globalAlpha=.25;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x-12,H*.14,x+18,H*.18,x+Math.sin(i)*12,H*(.23+(i%4)*.045));ctx.stroke()}ctx.restore();
- const wash=ctx.createRadialGradient(W*.47,H*.42,20,W*.47,H*.42,Math.max(W,H)*.8);wash.addColorStop(0,"rgba(183,166,112,.10)");wash.addColorStop(.7,"rgba(80,100,76,.04)");wash.addColorStop(1,"rgba(5,13,13,.48)");ctx.fillStyle=wash;ctx.fillRect(0,0,W,H);
- for(let i=0;i<260;i++){const x=(i*137.51+worldSeed*17)%W,y=(i*83.17+worldSeed*29)%H;ctx.fillStyle=i%5?"#b0a47a30":"#d0bd8750";ctx.fillRect(x,y,i%7===0?2:1,i%7===0?2:1)}
- for(let i=0;i<22;i++){const x=(i*211+77)%W,y=(i*97+31)%H;ctx.fillStyle="#101c1b70";ctx.beginPath();ctx.ellipse(x,y,34+(i%3)*18,8+(i%4)*4,-.2,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#8a896455";ctx.stroke()}
- // hunter's field of view: pale, thin red lines, occlusion still matters for detection
- for(const h of creatures.filter(c=>c.type==="hunter")){ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.dir);ctx.fillStyle="rgba(177,91,83,.075)";ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,235,-.62,.62);ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(208,133,119,.48)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(235*Math.cos(-.62),235*Math.sin(-.62));ctx.moveTo(0,0);ctx.lineTo(235*Math.cos(.62),235*Math.sin(.62));ctx.stroke();ctx.restore()}
-
- // Individual anatomy: each species is built from animated, connected organic parts.
- for(const c of creatures)drawCreature(c);
- // Circadian lighting shifts through the habitat.
- const night=(Math.sin(time/180*Math.PI*2-Math.PI/2)+1)/2;ctx.fillStyle="rgba(5,9,18,"+(night*.28)+")";ctx.fillRect(0,0,W,H);
- // light atmospheric vignette
- const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.08,W/2,H/2,Math.max(W,H)*.72);v.addColorStop(0,"rgba(0,0,0,.02)");v.addColorStop(.55,"rgba(0,0,0,.28)");v.addColorStop(1,"rgba(0,0,0,.78)");ctx.fillStyle=v;ctx.fillRect(0,0,W,H);ctx.fillStyle="#b1a47b55";for(let i=0;i<26;i++){const x=(i*97+time*3)%W,y=(i*53-time*2+H*2)%H;ctx.beginPath();ctx.arc(x,y,i%4===0?1.5:.7,0,Math.PI*2);ctx.fill()}
- $("clock").textContent=String(Math.floor(time/60)).padStart(2,"0")+":"+String(Math.floor(time%60)).padStart(2,"0");$("pop").textContent="生物 "+creatures.length;$("energy").textContent="活力 "+Math.round(player.energy*100)+"%";const phase=(time%180)/180,phaseName=phase<.22?"夜明け":phase<.5?"昼":phase<.72?"夕暮れ":"夜";$("life-panel").innerHTML="個体："+({grazer:"地表採餌種",brute:"装甲巨体",skitter:"微小多脚種",leech:"吸着伸長種",jelly:"浮遊膜種",crawler:"触肢徘徊種",hunter:"捕食種"}[player.type]||player.type)+" / "+Math.floor(player.age)+"秒<br>状態："+player.state+"<br>誕生 "+births+" / 死亡 "+deaths+"<br>環境："+phaseName;
+function drawBackdrop(now){ctx.fillStyle='#65545c';ctx.fillRect(0,0,W,H);
+ // soft cloudy watercolor sky
+ for(let i=0;i<16;i++){const x=((i*173-cam*.12)% (W+220)+W+220)%(W+220)-100,y=40+(i*47)%220;const g=ctx.createRadialGradient(x,y,3,x,y,100+i%4*30);g.addColorStop(0,'rgba(226,192,174,.17)');g.addColorStop(1,'rgba(48,37,48,0)');ctx.fillStyle=g;ctx.fillRect(x-140,y-130,280,260)}
+ // distant towers and pipework
+ for(let i=0;i<38;i++){const x=((i*211-cam*.22)%(W+240)+W+240)%(W+240)-120,h=120+(i*73)%230,w=20+(i*19)%55;ctx.fillStyle=i%3?'rgba(38,31,42,.42)':'rgba(193,159,151,.12)';ctx.fillRect(x,H*.64-h,w,h);ctx.fillRect(x-9,H*.64-h+18,w+18,5);ctx.strokeStyle='rgba(32,27,36,.24)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x+w*.7,H*.64-h);ctx.lineTo(x+w*.7,H*.64-h-35);ctx.stroke()}
+ // far suspended vines
+ ctx.strokeStyle='rgba(42,29,43,.35)';ctx.lineWidth=4;for(let i=0;i<15;i++){const x=((i*137-cam*.35)%(W+80)+W+80)%(W+80)-40;ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x-20,70,x+25,100,x+8,180+(i%4)*35);ctx.stroke()}
 }
-function action(name){if(!player?.alive)return;if(name==="cycle"){const order=["grazer","brute","skitter","leech","jelly","crawler"];const next=order[(order.indexOf(player.type)+1)%order.length];const x=player.x,y=player.y,energy=player.energy,age=player.age,stamina=player.stamina;const fresh=makeCreature(next);Object.assign(player,fresh,{id:"you",x,y,energy,age,stamina,alive:true,hidden:false});$("message").textContent="操作個体を切り替えた："+({grazer:"地表採餌種",brute:"装甲巨体",skitter:"微小多脚種",leech:"吸着伸長種",jelly:"浮遊膜種",crawler:"触肢徘徊種"}[next]);return}if(name==="hide"){player.hidden=!player.hidden&&inCover(player);$("message").textContent=player.hidden?"身を低くしている":"移動を再開";}if(name==="dash"&&player.stamina>.25){const a=Math.atan2(stick.y,stick.x);const dir=Math.hypot(stick.x,stick.y)>.2?a:player.dir;move(player,dir,145,.24);player.stamina-=.25;$("message").textContent="短く駆け抜けた";}if(name==="eat"){const p=plants.find(p=>dist(player,p)<23&&p.energy>.2);if(p){player.energy=Math.min(1.3,player.energy+.16);p.energy=.05;$("message").textContent="地表の栄養を摂取した"}else $("message").textContent="近くに食べられる植物がない"}}
-function buildActions(){const defs=[["hide","隠れる"],["dash","回避"],["eat","採餌"],["cycle","個体変更"]];$("actions").innerHTML=defs.map(([id,label])=>'<button class="action" data-action="'+id+'">'+label+'</button>').join("");for(const b of document.querySelectorAll(".action")){b.addEventListener("pointerdown",e=>{if(editMode){e.preventDefault();startDrag(e,b);return}e.preventDefault();b.classList.add("active");action(b.dataset.action)});for(const ev of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>b.classList.remove("active"))}applyLayout()}
-function createSettings(){const box=$("settings-controls");box.innerHTML="";for(const id of ["joystick","hide","dash","eat","cycle"]){const p=layout[id],name=id==="joystick"?"移動スティック":({hide:"隠れる",dash:"回避",eat:"採餌",cycle:"個体変更"}[id]);const row=document.createElement("div");row.className="setting-row";row.innerHTML='<div><label>'+name+'：サイズ</label><input type="range" min=".65" max="1.5" step=".05" value="'+p.size+'" data-id="'+id+'" data-key="size"></div><div><label>'+name+'：透明度</label><input type="range" min=".2" max="1" step=".05" value="'+p.alpha+'" data-id="'+id+'" data-key="alpha"></div>';box.appendChild(row)}box.querySelectorAll("input").forEach(input=>input.addEventListener("input",()=>{layout[input.dataset.id][input.dataset.key]=Number(input.value);saveLayout();applyLayout()}))}
-function openSettings(){settingsOpen=true;$("settings").classList.add("open");createSettings()}
-function closeSettings(){settingsOpen=false;$("settings").classList.remove("open");if(editMode)toggleEdit(false)}
-function toggleEdit(on){editMode=on;$("layout-edit").classList.toggle("show",on);$("edit-layout").textContent=on?"配置編集を終了":"配置を編集";document.querySelectorAll(".action").forEach(b=>b.style.pointerEvents="auto");$("joystick").style.pointerEvents="auto"}
-function startDrag(e,el){dragging=el;try{el.setPointerCapture(e.pointerId)}catch(_){}}
-function dragMove(e){if(!dragging)return;const r=wrap.getBoundingClientRect(),portrait=matchMedia("(orientation: portrait) and (max-width: 900px)").matches,px=portrait?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width,py=portrait?(r.right-e.clientX)/r.width:(e.clientY-r.top)/r.height,x=clamp(px*100,5,95),y=clamp(100-py*100,5,95);const id=dragging.id==="joystick"?"joystick":dragging.dataset.action;layout[id].x=x;layout[id].y=y;applyLayout()}
-function dragEnd(){dragging=null;saveLayout()}
-function setPaused(v){paused=v;$("pause-screen").classList.toggle("open",v);$("pause-game").textContent=v?"▶":"Ⅱ";stick.x=0;stick.y=0;stick.pointer=null}
-$("pause-game").addEventListener("click",()=>setPaused(!paused));$("resume-game").addEventListener("click",()=>setPaused(false));
-$("settings-open").addEventListener("click",openSettings);$("close-settings").addEventListener("click",closeSettings);$("edit-layout").addEventListener("click",()=>toggleEdit(!editMode));$("reset-layout").addEventListener("click",()=>{layout=JSON.parse(JSON.stringify(defaults));saveLayout();createSettings();applyLayout()});
-for(const el of [$("joystick"),...document.querySelectorAll(".action")]){el.addEventListener("pointerdown",e=>{if(editMode){e.preventDefault();startDrag(e,el)}});el.addEventListener("pointermove",e=>{if(editMode&&dragging===el)dragMove(e)});el.addEventListener("pointerup",()=>{if(editMode)dragEnd()});el.addEventListener("pointercancel",dragEnd)}
-$("joystick").addEventListener("pointerdown",e=>{if(editMode)return;stick.pointer=e.pointerId;try{$("joystick").setPointerCapture(e.pointerId)}catch(_){}updateStick(e)});$("joystick").addEventListener("pointermove",e=>{if(stick.pointer===e.pointerId&&!editMode)updateStick(e)});function updateStick(e){const r=$("joystick").getBoundingClientRect(),sx=e.clientX-(r.left+r.width/2),sy=e.clientY-(r.top+r.height/2),portrait=matchMedia("(orientation: portrait) and (max-width: 900px)").matches,dx=portrait?sy:-sx,dy=portrait?-sx:sy,m=Math.min(r.width,r.height)*.34,n=Math.hypot(dx,dy)||1;stick.x=dx/Math.max(m,n);stick.y=dy/Math.max(m,n);$("stick").style.transform="translate("+stick.x*85+"%,"+stick.y*85+"%)"}
-function releaseStick(e){if(stick.pointer===e.pointerId){stick.pointer=null;stick.x=0;stick.y=0;$("stick").style.transform="translate(0,0)"}}
-$("joystick").addEventListener("pointerup",releaseStick);$("joystick").addEventListener("pointercancel",releaseStick);
-
-function loop(t){const dt=Math.min((t-last)/1000||0,.04);last=t;if(!paused)step(dt);draw();requestAnimationFrame(loop)}
-window.addEventListener("resize",resize);window.addEventListener("orientationchange",()=>setTimeout(resize,120));document.addEventListener("contextmenu",e=>e.preventDefault());buildActions();resize();makeWorld();applyLayout();requestAnimationFrame(loop);
+function drawTerrain(){for(const p of platforms){const x=p.x-cam;if(x>W+30||x+p.w< -30)continue;const g=ctx.createLinearGradient(0,p.y,0,H);g.addColorStop(0,'#51404a');g.addColorStop(.2,'#342b34');g.addColorStop(1,'#211d25');ctx.fillStyle=g;ctx.fillRect(x,p.y,p.w,H-p.y);ctx.fillStyle='#817064';ctx.fillRect(x,p.y,p.w,4);ctx.fillStyle='rgba(205,151,151,.22)';for(let i=0;i<p.w;i+=27){const h=4+(Math.sin(i*.3+p.x)*4);ctx.fillRect(x+i,p.y-h,2,h)}}
+ // foreground silhouettes for strong parallax depth
+ ctx.fillStyle='rgba(20,17,24,.8)';for(let i=0;i<24;i++){const x=((i*103-cam*1.08)%(W+120)+W+120)%(W+120)-60,y=H*.89+(i%3)*12;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+10,y-22-(i%4)*7);ctx.lineTo(x+17,y);ctx.fill()}
+ // sparse pale fungal stalks
+ for(let i=0;i<16;i++){const x=((i*157-cam*.94)%(W+160)+W+160)%(W+160)-80,y=H*.82;ctx.strokeStyle='#98647a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x-5,y-25,x+3,y-39);ctx.stroke();ctx.fillStyle='#d5b99a';ctx.beginPath();ctx.arc(x+3,y-39,3,0,TAU);ctx.fill()}
+}
+function update(dt){elapsed+=dt;player.age+=dt;const dir=(keys.right?1:0)-(keys.left?1:0);if(dir){player.vx+=dir*620*dt;player.dir=dir}else player.vx*=Math.pow(.0008,dt);player.vx=clamp(player.vx,-species.grazer.speed,species.grazer.speed);
+if(keys.jump&&!jumpLock&&player.ground){player.vy=-330;jumpLock=true;player.ground=false}if(!keys.jump)jumpLock=false;
+player.vy+=850*dt;player.x=clamp(player.x+player.vx*dt,0,worldW-30);player.y+=player.vy*dt;
+const fy=floorAt(player.x);if(player.y>=fy-21){player.y=fy-21;player.vy=0;player.ground=true}else player.ground=false;player.hidden=keys.hide;player.energy=clamp(player.energy-(keys.hide?.004:.001)*dt,0,1);
+for(const o of creatures){o.age+=dt;o.phase+=dt*(o.type==='skitter'?3:1);o.alert=Math.max(0,o.alert-dt);const dx=player.x-o.x,dist=Math.abs(dx);if(dist<230&&o.type==='hunter'&&Math.random()<dt*.9)o.alert=2.5;
+let desire=Math.sin(elapsed*.55+o.phase*.2)*.35;if(o.type==='hunter'&&dist<260&&!player.hidden){desire=Math.sign(dx);o.alert=1.8}else if(o.type==='grazer'&&dist<100&&o.type!=='hunter')desire=-Math.sign(dx)*.35;
+if(Math.abs(o.x-o.homeX)>170)desire=-Math.sign(o.x-o.homeX);o.vx+=desire*species[o.type].speed*.75*dt;o.vx*=Math.pow(.035,dt);o.vx=clamp(o.vx,-species[o.type].speed,species[o.type].speed);o.x=clamp(o.x+o.vx*dt,0,worldW);if(Math.abs(o.vx)>2)o.dir=Math.sign(o.vx);
+const ground=floorAt(o.x);if(o.type==='jelly'){o.y=mix(o.y,ground-75-Math.sin(elapsed*1.3+o.phase)*28,dt*1.2)}else{o.y=mix(o.y,ground-10,dt*5)}
+}
+cam=clamp(player.x-W*.38,0,worldW-W);
+}
+function render(now){ctx.clearRect(0,0,W,H);drawBackdrop(now);drawTerrain();const visible=creatures.filter(o=>o.x>cam-120&&o.x<cam+W+120).sort((a,b)=>a.y-b.y);for(const o of visible)drawCreature(o,now);drawCreature(player,now,true);
+ // faint atmospheric rain and grain
+ ctx.strokeStyle='rgba(230,210,200,.12)';ctx.lineWidth=.6;for(let i=0;i<26;i++){const x=(i*71+now*13)%W,y=(i*47+now*37)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3,y+9);ctx.stroke()}
+ const alive=creatures.length+1;readout.innerHTML='生存個体 '+alive+'<br>観測距離 '+Math.round(player.x)+' m';speciesLabel.textContent=species[player.type].name+' · '+(player.ground?'地表':'移動中')+(player.hidden?' · 遮蔽中':'');
+}
+function frame(ts){const dt=Math.min(.04,(ts-last)/1000||0);last=ts;update(dt);render(elapsed);requestAnimationFrame(frame)}requestAnimationFrame(frame);
 })();
-</script>
-</body></html>
+</script></body></html>
