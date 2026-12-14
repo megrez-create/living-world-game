@@ -80,13 +80,13 @@ function restoreWorld(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)ret
  }catch(e){console.warn('Archive restore failed',e)}}
 function saveWorld(){try{lastSavedAt=Date.now();localStorage.setItem(SAVE_KEY,JSON.stringify({version:2,savedAt:lastSavedAt,worldTime,nextId,creatures,plants,species,known:[...known],speciesMeta,history:history.slice(0,80),chunks:[...generatedChunks]}))}catch(e){console.warn('Archive save failed',e)}}
 restoreWorld();
-let saveClock=0,balanceClock=0;const balanceScale={};const targetPopulation={grazer:9,brute:3,stalker:2,crawler:7,skitter:12,hunter:3,jelly:4};
+let saveClock=0;
 function toast(t){const el=document.getElementById('notice');el.textContent=t;el.style.opacity=1;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.style.opacity=0,2200)}
 function record(event){history.unshift({time:Math.floor(worldTime),event});if(history.length>80)history.length=80}
 function spawnPlant(){if(plants.length<900){const x=camera+rand(-W*.3,W*1.3);ensureWorldAround(x);const c=climateAt(x);plants.push({x,y:floorAt(x)-4,energy:.2,kind:Math.random()<.35?'fungus':'moss',phase:rand(0,TAU),biome:c.biome.id})}}
 function nearestPlant(o){let best=null,bd=1e9;for(const p of plants){const d=Math.abs(p.x-o.x);if(d<bd&&d<170&&p.energy>.18){best=p;bd=d}}return best}
 function update(dt){
- worldTime+=dt;const dayStep=dt/600,moveDt=Math.min(dt,1);balanceClock+=dayStep;if(balanceClock>=45){balanceClock=0;for(const [type,target] of Object.entries(targetPopulation)){const count=creatures.filter(c=>c.alive&&c.type===type).length;const ratio=count/Math.max(1,target);const next=clamp(1+(1-ratio)*.18,.78,1.28);if(Math.abs((balanceScale[type]||1)-next)>.08){balanceScale[type]=next;record(species[type].name+' の繁殖条件を生態系に合わせて微調整');}}}
+ worldTime+=dt;const dayStep=dt/600,moveDt=dt;
  for(const p of plants){const climate=climateAt(p.x),season=seasonInfo(),growth=.0045*climate.food*(climate.moisture<.25?.25:climate.moisture<.45?.6:1)*(season.index===3?.55:season.index===1?.82:1);p.energy=clamp(p.energy+dayStep*growth,0,1);p.phase+=dt}
  if(Math.random()<dayStep*.18)spawnPlant();
  for(const o of creatures){if(!o.alive)continue;const d=species[o.type];o.age+=dayStep;o.hunger=clamp(o.hunger+dayStep*.075*o.traits.metabolism,0,1);const climate=climateAt(o.x),pref={grazer:17,brute:20,stalker:19,crawler:15,skitter:21,hunter:23,jelly:18}[o.type]??18,moisturePref={grazer:.75,brute:.45,stalker:.58,crawler:.88,skitter:.7,hunter:.8,jelly:.62}[o.type]??.6,tempStress=Math.max(0,Math.abs(climate.temp+o.traits.tempAdapt*8-pref)-17)/17,wetStress=Math.max(0,Math.abs(climate.moisture+o.traits.wetAdapt*.3-moisturePref)-.55)/.55,stress=clamp(tempStress+wetStress,0,1.5);o.energy=clamp(o.energy-dayStep*(.012+.009*o.traits.metabolism+stress*.018),0,1);o.repro-=dayStep;o.cooldown=Math.max(0,o.cooldown-dayStep);o.phase+=dt*(o.type==='skitter'?4:1.5);
@@ -101,17 +101,17 @@ function update(dt){
   else if(o.hunger>.25&&d.dietType!=='carnivore'){const p=nearestPlant(o);if(p){desire=Math.sign(p.x-o.x)*.7;if(Math.abs(p.x-o.x)<14){p.energy=clamp(p.energy-.25,0,1);o.hunger=clamp(o.hunger-.24,0,1);o.energy=clamp(o.energy+.09,0,1)}}}
   const homePull=Math.abs(o.x-(o.homeX??o.x));if(homePull>500)desire=-Math.sign(o.x-(o.homeX??o.x))*.4;
   o.vx+=desire*d.speed*o.traits.speed*moveDt;o.vx*=Math.pow(.035,moveDt);o.vx=clamp(o.vx,-d.speed*o.traits.speed,d.speed*o.traits.speed);o.x+=o.vx*moveDt;ensureWorldAround(o.x);if(Math.abs(o.vx)>1)o.dir=Math.sign(o.vx);
-  const ground=floorAt(o.x);if(o.type==='jelly'){o.y=mix(o.y,ground-95-Math.sin(worldTime*.8+o.phase)*26,moveDt*.7)}else{o.y=mix(o.y,ground-14,moveDt*3)}
+  const ground=floorAt(o.x);if(o.type==='jelly'){o.y=mix(o.y,ground-95-Math.sin(worldTime*.8+o.phase)*26,Math.min(1,moveDt*.7))}else{o.y=mix(o.y,ground-14,Math.min(1,moveDt*3))}
   if(o.age>d.life||o.energy<=.01){o.alive=false;record(species[o.type].name+' の個体が消失');}
   if(o.repro<=0&&o.age>o.mature&&o.energy>.68&&o.hunger<.35&&o.cooldown<=0){
    const mate=creatures.find(m=>m!==o&&m.alive&&m.type===o.type&&Math.abs(m.x-o.x)<55&&m.age>m.mature&&m.energy>.55&&m.cooldown<=0);
-   if(mate&&creatures.filter(c=>c.alive).length<105){const genes={};for(const k of Object.keys(o.traits)){const v=(o.traits[k]+mate.traits[k])/2;genes[k]=clamp(v+rand(-.09,.09),k==='tempAdapt'||k==='wetAdapt'?-.8:.55,k==='tempAdapt'||k==='wetAdapt'?.8:1.55)}const child=make(o.type,o.x+rand(-15,15),o.y,genes);child.age=0;o.cooldown=mate.cooldown=100/Math.max(.25,d.reproRate*(balanceScale[o.type]||1));o.offspring++;mate.offspring++;record(species[o.type].name+' が繁殖');}
+   if(mate&&creatures.filter(c=>c.alive).length<105){const genes={};for(const k of Object.keys(o.traits)){const v=(o.traits[k]+mate.traits[k])/2;genes[k]=clamp(v+rand(-.09,.09),k==='tempAdapt'||k==='wetAdapt'?-.8:.55,k==='tempAdapt'||k==='wetAdapt'?.8:1.55)}const child=make(o.type,o.x+rand(-15,15),o.y,genes);child.age=0;o.cooldown=mate.cooldown=100/Math.max(.25,d.reproRate);o.offspring++;mate.offspring++;record(species[o.type].name+' が繁殖');}
    else o.repro=rand(15,35);
   }
  }
  creatures=creatures.filter(o=>o.alive||o===selected);
  // Mutation and speciation: persistent inherited traits drift under ecological pressure.
- if(Math.random()<dayStep*.0008&&creatures.filter(o=>o.alive).length>25&&creatures.filter(o=>o.alive).length<105){
+ if(Math.random()<dayStep*.0008&&creatures.filter(o=>o.alive).length>25&&creatures.filter(o=>o.alive).length<240){
   const candidates=creatures.filter(o=>o.alive&&o.age>90&&o.offspring>0);if(candidates.length){const parent=candidates[Math.floor(Math.random()*candidates.length)],newType='variant'+(Object.keys(species).filter(k=>k.startsWith('variant')).length+1);
    if(!species[newType]&&Object.keys(species).filter(k=>k.startsWith('variant')).length<18){
     const base=species[parent.type],shift=rand(-1,1),palette=['#806174','#b58c87','#594c65','#a77b91','#70616b'];
