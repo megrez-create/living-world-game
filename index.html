@@ -42,20 +42,20 @@ const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,
 function resize(){W=stage.clientWidth;H=stage.clientHeight;D=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0)}
 addEventListener('resize',resize);resize();
 const species={
- grazer:{name:'白膜の這行種',kind:'基礎種',size:1.0,speed:34,diet:'菌膜・柔らかい植物',habitat:'湿った地表・岩陰',life:440,colour:'#d8c3b8',dark:'#493943',pink:'#c65a89',form:0,desc:'低い姿勢で地表を這う。頭部から伸びる感覚糸で周囲の振動を探り、菌膜を削り取る。'},
- hunter:{name:'裂冠の待伏種',kind:'捕食種',size:1.25,speed:49,diet:'小型生物',habitat:'岩棚・暗い通路',life:510,colour:'#795361',dark:'#211923',pink:'#d14d89',form:1,desc:'長い四肢を折り畳み、獲物が近づくまで動かない。頭部の裂けた感覚器官が微かな動きを拾う。'},
- crawler:{name:'多節の触肢種',kind:'徘徊種',size:.72,speed:29,diet:'菌類・微小生物',habitat:'岩の隙間',life:360,colour:'#a98e80',dark:'#43323b',pink:'#b85d84',form:2,desc:'複数の触肢で地面を探りながら移動する。狭い場所を好み、危険を感じると体を薄く折り畳む。'},
- brute:{name:'棘背の巨躯種',kind:'大型種',size:1.85,speed:19,diet:'植物・小型生物',habitat:'広い岩棚',life:620,colour:'#59434c',dark:'#19161d',pink:'#d64f8d',form:3,desc:'厚い外皮と背中の棘を持つ大型生物。動きは遅いが、近づくものを押しのけて餌場を守る。'},
- skitter:{name:'微小多脚種',kind:'小型種',size:.48,speed:58,diet:'胞子・微小生物',habitat:'植物の根元',life:210,colour:'#c1a38b',dark:'#4a3540',pink:'#cf6b9b',form:4,desc:'細い脚を高速で動かす小型種。群れで餌場を共有し、捕食者の気配に敏感。'},
- leech:{name:'伸縮吸着種',kind:'軟体種',size:1.08,speed:26,diet:'菌膜・残骸',habitat:'水辺・湿地',life:390,colour:'#a96b7b',dark:'#382431',pink:'#df83a4',form:5,desc:'体を伸縮させて移動し、吸盤状の器官で壁面に張り付く。水分の多い環境を好む。'},
- jelly:{name:'浮遊膜の漂流種',kind:'浮遊種',size:1.18,speed:15,diet:'浮遊胞子',habitat:'開けた空間',life:330,colour:'#d4c0c1',dark:'#62485e',pink:'#d56e9c',form:6,desc:'薄い膜を脈動させて浮遊する。長い触手で空気中の胞子を絡め取る。'}
+ grazer:{name:'白膜の這行種',kind:'一次消費者',size:1.0,speed:34,diet:'草食（菌膜・柔らかい植物）',dietType:'herbivore',prey:[],threats:['brute','hunter','stalker'],aggression:.08,attack:0,defense:.22,life:440,reproRate:1.05,habitat:'湿った地表・岩陰',colour:'#d8c3b8',dark:'#493943',pink:'#c65a89',form:0,desc:'最も小さな基礎的草食種。菌膜や柔らかな植物を削り取る。争いを避け、危険を感じると隙間へ逃げ込む。'},
+ brute:{name:'棘背の巨躯種',kind:'大型草食種',size:1.85,speed:19,diet:'草食（硬い植物・菌塊）',dietType:'herbivore',prey:[],threats:['stalker'],aggression:.28,attack:.18,defense:.9,life:620,reproRate:.48,habitat:'広い岩棚',colour:'#59434c',dark:'#19161d',pink:'#d64f8d',form:1,desc:'大柄で外皮が厚い草食種。移動と繁殖は遅いが、成体は捕食されにくい。近づく相手を棘で牽制する。'},
+ stalker:{name:'長脚の待伏種',kind:'待伏せ捕食者',size:1.5,speed:43,diet:'肉食（小型生物）',dietType:'carnivore',prey:['grazer','skitter','crawler'],threats:['brute'],aggression:.78,attack:.82,defense:.3,life:510,reproRate:.42,habitat:'岩棚・暗い通路',colour:'#795361',dark:'#211923',pink:'#d14d89',form:2,desc:'長い脚で地面から高く体を持ち上げる待伏せ型。獲物を追い続けず、接近した小型生物を狙う。'},
+ crawler:{name:'多節の触肢種',kind:'菌食性小型種',size:.78,speed:29,diet:'菌食・腐食（菌類・残骸）',dietType:'detritivore',prey:[],threats:['stalker','hunter'],aggression:.12,attack:0,defense:.16,life:360,reproRate:1.12,habitat:'岩の隙間',colour:'#a98e80',dark:'#43323b',pink:'#b85d84',form:3,desc:'複数の触肢で地面を探る分解者。菌類や残骸を利用し、狭い場所で繁殖する。'},
+ skitter:{name:'微小多脚種',kind:'微小草食種',size:.48,speed:58,diet:'草食（胞子・微小植物）',dietType:'herbivore',prey:[],threats:['stalker','hunter','brute'],aggression:.04,attack:0,defense:.08,life:210,reproRate:1.5,habitat:'植物の根元',colour:'#c1a38b',dark:'#4a3540',pink:'#cf6b9b',form:4,desc:'小さく素早い草食種。繁殖が早く、複数の捕食者にとって重要な餌資源となる。'},
+ hunter:{name:'裂冠の追跡種',kind:'小型捕食者',size:1.08,speed:48,diet:'肉食（微小生物・幼体）',dietType:'carnivore',prey:['skitter','crawler'],threats:['brute'],aggression:.56,attack:.52,defense:.24,life:390,reproRate:.62,habitat:'水辺・湿地',colour:'#a96b7b',dark:'#382431',pink:'#df83a4',form:5,desc:'小型の獲物を狙う捕食者。大型種には弱く、狭い湿地や岩陰を移動する。'},
+ jelly:{name:'浮遊膜の漂流種',kind:'浮遊性草食種',size:1.18,speed:15,diet:'草食（浮遊胞子）',dietType:'herbivore',prey:[],threats:['stalker'],aggression:.02,attack:0,defense:.12,life:330,reproRate:.72,habitat:'開けた空間',colour:'#d4c0c1',dark:'#62485e',pink:'#d56e9c',form:6,desc:'薄い膜を脈動させて浮遊し、空中の胞子を取り込む。攻撃性はほぼなく、開けた空間を漂う。'}
 };
 const worldWidth=7200,platforms=[{x:-200,y:.79,w:920},{x:720,y:.7,w:540},{x:1280,y:.82,w:820},{x:2130,y:.73,w:570},{x:2730,y:.84,w:800},{x:3560,y:.69,w:560},{x:4150,y:.81,w:870},{x:5050,y:.72,w:610},{x:5700,y:.83,w:1700}];
 function floorAt(x){let y=H*.86;for(const p of platforms)if(x>=p.x&&x<=p.x+p.w)y=Math.min(y,H*p.y);return y}
 let nextId=1,creatures=[],plants=[],history=[],known=new Set(),speciesMeta={};
 function register(type,reason='初回観測'){if(!species[type])return;const first=!known.has(type);known.add(type);speciesMeta[type]??={first:Math.floor(worldTime),reason,generations:0};if(first)toast('新しい種を記録：'+species[type].name)}
 function make(type,x,y,genes={}){const d=species[type];const o={id:nextId++,type,x,y,vx:rand(-5,5),vy:0,dir:Math.random()<.5?-1:1,age:rand(0,80),energy:rand(.58,.98),hunger:rand(.05,.45),phase:rand(0,TAU),traits:{speed:genes.speed??rand(.8,1.2),size:genes.size??rand(.85,1.15),sense:genes.sense??rand(.7,1.3),aggression:genes.aggression??rand(.2,.8),metabolism:genes.metabolism??rand(.8,1.2)},repro:rand(45,110),mature:rand(65,100),cooldown:0,alive:true,offspring:0};creatures.push(o);register(type);return o}
-for(const t of Object.keys(species)){const x=rand(120,worldWidth-120);make(t,x,floorAt(x)-18)}for(let i=0;i<35;i++){const types=Object.keys(species),t=types[Math.floor(Math.random()*types.length)],x=rand(100,worldWidth-100);make(t,x,floorAt(x)-18)}
+const seedCounts={grazer:9,brute:3,stalker:2,crawler:7,skitter:12,hunter:3,jelly:4};for(const [t,n] of Object.entries(seedCounts)){for(let i=0;i<n;i++){const x=rand(120,worldWidth-120);make(t,x,floorAt(x)-18)}}
 for(let i=0;i<120;i++){const x=rand(0,worldWidth);plants.push({x,y:floorAt(x)-rand(1,8),energy:rand(.35,1),kind:Math.random()<.3?'fungus':'moss',phase:rand(0,TAU)})}
 const SAVE_KEY='living-world-observation-v1';
 function restoreWorld(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const save=JSON.parse(raw);if(!save||save.version!==1)return;
@@ -81,20 +81,20 @@ function update(dt){
  for(const o of creatures){if(!o.alive)continue;const d=species[o.type];o.age+=dt;o.hunger=clamp(o.hunger+dt*.008*o.traits.metabolism,0,1);o.energy=clamp(o.energy-dt*(.0015+.001*o.traits.metabolism),0,1);o.repro-=dt;o.cooldown=Math.max(0,o.cooldown-dt);o.phase+=dt*(o.type==='skitter'?4:1.5);
   let target=null,threat=null,nearest=1e9;
   for(const other of creatures){if(other===o||!other.alive)continue;const dx=other.x-o.x,dist=Math.abs(dx);if(dist>210)continue;
-   if(['hunter','brute'].includes(o.type)&&['grazer','skitter','crawler'].includes(other.type)&&dist<nearest){nearest=dist;target=other}
-   if(['grazer','skitter','crawler'].includes(o.type)&&['hunter','brute'].includes(other.type)&&dist<95*o.traits.sense)threat=other;
+   if(d.prey.includes(other.type)&&dist<nearest){nearest=dist;target=other}
+   if(d.threats.includes(other.type)&&dist<95*o.traits.sense)threat=other;
   }
   let desire=Math.sin(worldTime*.17+o.phase*.19)*.24;
   if(threat){desire=-Math.sign(threat.x-o.x)*1.4;o.energy=clamp(o.energy-.0005,0,1)}
-  else if(target&&o.hunger>.35){desire=Math.sign(target.x-o.x)*1.1;if(Math.abs(target.x-o.x)<22){target.alive=false;o.hunger=0;o.energy=clamp(o.energy+.24,0,1);record(species[o.type].name+' が '+species[target.type].name+' を捕食');}}
-  else if(o.hunger>.25&&['grazer','crawler','skitter','leech'].includes(o.type)){const p=nearestPlant(o);if(p){desire=Math.sign(p.x-o.x)*.7;if(Math.abs(p.x-o.x)<14){p.energy=clamp(p.energy-.25,0,1);o.hunger=clamp(o.hunger-.24,0,1);o.energy=clamp(o.energy+.09,0,1)}}}
+  else if(target&&o.hunger>.35){desire=Math.sign(target.x-o.x)*(0.55+d.aggression*.75);if(Math.abs(target.x-o.x)<22&&Math.random()<d.attack*.045){target.alive=false;o.hunger=0;o.energy=clamp(o.energy+.24,0,1);record(species[o.type].name+' が '+species[target.type].name+' を捕食');}}
+  else if(o.hunger>.25&&d.dietType!=='carnivore'){const p=nearestPlant(o);if(p){desire=Math.sign(p.x-o.x)*.7;if(Math.abs(p.x-o.x)<14){p.energy=clamp(p.energy-.25,0,1);o.hunger=clamp(o.hunger-.24,0,1);o.energy=clamp(o.energy+.09,0,1)}}}
   const homePull=Math.abs(o.x-(o.homeX??o.x));if(homePull>500)desire=-Math.sign(o.x-(o.homeX??o.x))*.4;
   o.vx+=desire*d.speed*o.traits.speed*dt;o.vx*=Math.pow(.035,dt);o.vx=clamp(o.vx,-d.speed*o.traits.speed,d.speed*o.traits.speed);o.x=clamp(o.x+o.vx*dt,0,worldWidth);if(Math.abs(o.vx)>1)o.dir=Math.sign(o.vx);
   const ground=floorAt(o.x);if(o.type==='jelly'){o.y=mix(o.y,ground-95-Math.sin(worldTime*.8+o.phase)*26,dt*.7)}else{o.y=mix(o.y,ground-14,dt*3)}
   if(o.age>d.life||o.energy<=.01){o.alive=false;record(species[o.type].name+' の個体が消失');}
   if(o.repro<=0&&o.age>o.mature&&o.energy>.68&&o.hunger<.35&&o.cooldown<=0){
    const mate=creatures.find(m=>m!==o&&m.alive&&m.type===o.type&&Math.abs(m.x-o.x)<55&&m.age>m.mature&&m.energy>.55&&m.cooldown<=0);
-   if(mate&&creatures.filter(c=>c.alive).length<105){const genes={};for(const k of Object.keys(o.traits)){const v=(o.traits[k]+mate.traits[k])/2;genes[k]=clamp(v+rand(-.09,.09),.55,1.55)}const child=make(o.type,o.x+rand(-15,15),o.y,genes);child.age=0;o.cooldown=mate.cooldown=100;o.offspring++;mate.offspring++;record(species[o.type].name+' が繁殖');}
+   if(mate&&creatures.filter(c=>c.alive).length<105){const genes={};for(const k of Object.keys(o.traits)){const v=(o.traits[k]+mate.traits[k])/2;genes[k]=clamp(v+rand(-.09,.09),.55,1.55)}const child=make(o.type,o.x+rand(-15,15),o.y,genes);child.age=0;o.cooldown=mate.cooldown=100/Math.max(.35,d.reproRate);o.offspring++;mate.offspring++;record(species[o.type].name+' が繁殖');}
    else o.repro=rand(15,35);
   }
  }
@@ -112,7 +112,7 @@ function update(dt){
 function blob(points,fill,stroke=null,lw=1){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++){const p=points[i],q=points[(i+1)%points.length];ctx.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
 const spriteFiles=['creature-1.png','creature-2.png','creature-3.png','creature-4.png','creature-5.png','creature-6.png','creature-7.png'];
 const spriteImages=spriteFiles.map(file=>{const img=new Image();img.src='assets/creatures/'+file;return img});
-function spriteIndex(type){if(type.startsWith('variant'))return (species[type].form||0);return ({grazer:0,hunter:1,crawler:2,brute:3,skitter:4,leech:5,jelly:6})[type]??0}
+function spriteIndex(type){if(type.startsWith('variant'))return (species[type].form||0);return ({grazer:0,brute:1,stalker:2,crawler:3,skitter:4,hunter:5,jelly:6})[type]??0}
 function paint(o,t){
  const d=species[o.type],s=d.size*o.traits.size,idx=spriteIndex(o.type),img=spriteImages[idx];
  ctx.save();ctx.translate(o.x-camera,o.y+Math.sin(t*2+o.phase)*1.5);ctx.scale(o.dir,1);
