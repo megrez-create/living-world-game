@@ -26,7 +26,7 @@ canvas{display:block;width:100%;height:100%}
 </head>
 <body>
 <div id="stage"><canvas id="c"></canvas>
-<div id="hud"><div id="brand">FIELD RECORD 14 · UNCLASSIFIED HABITAT</div><div id="hint">霧の向こうにも、生態系は続いている。</div><div id="readout">生存個体 —<br>観測距離 —</div><div id="species">地表採餌種 · 成体</div></div>
+<div id="hud"><div id="brand">FIELD RECORD 15 · UNCLASSIFIED HABITAT</div><div id="hint">霧の向こうにも、生態系は続いている。</div><div id="readout">生存個体 —<br>観測距離 —</div><div id="species">地表採餌種 · 成体</div></div>
 <div id="controls"><div class="pad" id="move"><button class="ctrl" data-key="left">←</button><button class="ctrl" data-key="right">→</button></div><div class="pad" id="act"><button class="ctrl" data-key="jump">↑</button><button class="ctrl" data-key="hide">◌</button></div></div>
 </div>
 <script>
@@ -36,7 +36,7 @@ const canvas=document.getElementById('c'),ctx=canvas.getContext('2d',{alpha:fals
 const stage=document.getElementById('stage'),readout=document.getElementById('readout'),speciesLabel=document.getElementById('species');
 let W=900,H=500,DPR=1,last=0,elapsed=0,cam=0,keys={left:false,right:false,jump:false,hide:false},jumpLock=false;
 const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
-function resize(){const r=stage.getBoundingClientRect();W=r.width;H=r.height;DPR=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0)}
+function resize(){W=stage.clientWidth;H=stage.clientHeight;DPR=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0)}
 addEventListener('resize',resize);resize();
 document.querySelectorAll('.ctrl').forEach(b=>{const k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;b.classList.add('on')},off=e=>{e.preventDefault();keys[k]=false;b.classList.remove('on')};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,off))});
 addEventListener('keydown',e=>{if(['ArrowLeft','a','ArrowRight','d',' ','ArrowUp','w'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true;if(e.key===' '||e.key==='ArrowUp'||e.key==='w')keys.jump=true;if(e.key==='Shift')keys.hide=true});
