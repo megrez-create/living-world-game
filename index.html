@@ -1,145 +1,131 @@
 <!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#171419">
-<title>Living World — The Unclassified Habitat</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Living World — Field Archive</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;background:#171419;color:#e2d8ca}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171419;touch-action:none;user-select:none;-webkit-user-select:none}
-#stage{position:absolute;width:100vh;height:100vw;left:100vw;top:0;transform-origin:top left;transform:rotate(90deg);overflow:hidden;background:#29232a}
-@media (orientation:landscape){#stage{width:100vw;height:100vh;left:0;top:0;transform:none}}
-canvas{display:block;width:100%;height:100%}
-#hud{position:absolute;inset:0;pointer-events:none}
-#brand{position:absolute;left:18px;top:13px;font-size:10px;letter-spacing:.24em;color:#e5d6c1;text-shadow:0 2px 8px #171419}
-#readout{position:absolute;right:18px;top:13px;text-align:right;font-size:10px;letter-spacing:.1em;color:#e5d6c1;text-shadow:0 2px 8px #171419}
-#hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:10px;letter-spacing:.1em;color:#c8b6aa;white-space:nowrap;text-shadow:0 2px 8px #171419}
-#controls{position:absolute;inset:0;pointer-events:none}
-.pad{position:absolute;bottom:20px;display:flex;gap:9px;pointer-events:auto}
-#move{left:18px}#act{right:18px}
-.ctrl{width:48px;height:48px;border:1px solid #d9c6b766;border-radius:50%;background:#211d23bb;color:#eee0d1;font-size:19px;backdrop-filter:blur(5px);box-shadow:0 3px 14px #09080a66;touch-action:none}
-.ctrl:active,.ctrl.on{background:#a45b7c99;border-color:#edb5c9}
-#species{position:absolute;left:50%;bottom:17px;transform:translateX(-50%);font-size:10px;letter-spacing:.12em;color:#d8c9b9;background:#201c22bb;padding:7px 12px;border:1px solid #d9c6b733;border-radius:20px;white-space:nowrap}
-@media (max-height:420px){.ctrl{width:42px;height:42px}.pad{bottom:10px}#species{bottom:10px}}
-</style>
-</head>
-<body>
-<div id="stage"><canvas id="c"></canvas>
-<div id="hud"><div id="brand">FIELD RECORD 15 · UNCLASSIFIED HABITAT</div><div id="hint">霧の向こうにも、生態系は続いている。</div><div id="readout">生存個体 —<br>観測距離 —</div><div id="species">地表採餌種 · 成体</div></div>
-<div id="controls"><div class="pad" id="move"><button class="ctrl" data-key="left">←</button><button class="ctrl" data-key="right">→</button></div><div class="pad" id="act"><button class="ctrl" data-key="jump">↑</button><button class="ctrl" data-key="hide">◌</button></div></div>
-</div>
+:root{color-scheme:dark;--ink:#e8d9cf;--muted:#a99aa0;--panel:#211c24;--line:#66515e;--pink:#c65c88}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;touch-action:none}
+#stage{position:absolute;width:100vh;height:100vw;left:100vw;top:0;transform-origin:top left;transform:rotate(90deg);overflow:hidden;background:#40333e}
+@media(orientation:landscape){#stage{width:100vw;height:100vh;left:0;top:0;transform:none}}
+canvas{width:100%;height:100%;display:block}
+#top{position:absolute;left:14px;right:14px;top:11px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 10px #17131b}
+.brand{font-size:10px;letter-spacing:.22em;color:#e7d8ca}.stats{text-align:right;font-size:10px;color:#d4c1b9;line-height:1.6}
+#tagline{position:absolute;left:50%;top:13px;transform:translateX(-50%);font-size:10px;letter-spacing:.12em;color:#d2c0b9;white-space:nowrap;text-shadow:0 2px 9px #17131b;pointer-events:none}
+#bottom{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+.pill,.tool{pointer-events:auto;border:1px solid #b99aa455;background:#211b25d9;color:#e8d9cf;border-radius:22px;padding:9px 13px;font-size:11px;backdrop-filter:blur(8px)}
+.tool{border-radius:8px;min-width:78px}
+#tools{display:flex;gap:7px;pointer-events:auto}
+#inspect{position:absolute;right:12px;top:54px;width:min(255px,48%);max-height:65%;overflow:auto;background:#201a23ed;border:1px solid #80667788;padding:12px;border-radius:10px;display:none;backdrop-filter:blur(10px)}
+#inspect.show{display:block}.close{float:right;border:0;background:none;color:#d9c8c0;font-size:20px}
+#inspect h3{font-size:15px;margin:4px 0 8px}.meta{font-size:10px;color:#bbaab0;line-height:1.7}.desc{font-size:11px;line-height:1.7;margin-top:8px;color:#e1d1c8}
+#book{position:absolute;inset:0;background:#17141bea;display:none;overflow:auto;padding:18px 16px 26px;backdrop-filter:blur(12px)}
+#book.show{display:block}#bookHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+#book h2{font-size:17px;letter-spacing:.16em;margin:0}.sub{font-size:10px;color:#a998a0;margin-top:5px}
+#bookClose{background:none;border:1px solid #745a69;color:#e7d8cf;border-radius:7px;padding:8px 12px}
+#entries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.entry{border:1px solid #594653;background:#211b24;padding:10px;border-radius:8px;min-height:100px}
+.entry.locked{opacity:.55}.entry strong{display:block;font-size:12px;margin-bottom:5px}.entry small{font-size:10px;line-height:1.5;color:#b9a8ae}
+#timeline{font-size:10px;line-height:1.7;color:#c9b8b5;margin-top:18px;border-top:1px solid #564450;padding-top:12px}
+#notice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:9px 14px;background:#1c1720dd;border:1px solid #86687a;border-radius:20px;font-size:11px;opacity:0;transition:opacity .3s;pointer-events:none}
+@media(max-height:430px){#inspect{top:48px;max-height:59%}#bottom{bottom:7px}.tool{padding:7px 10px}}
+</style></head><body><div id="stage"><canvas id="world"></canvas>
+<div id="top"><div class="brand">LIVING WORLD<br><span style="opacity:.65">FIELD ARCHIVE · 01</span></div><div class="stats" id="stats">生存個体 —<br>確認種 —</div></div>
+<div id="tagline">観測者は介入しない。世界は進み続ける。</div>
+<div id="bottom"><div class="pill" id="weather">環境記録 · 薄暮</div><div id="tools"><button class="tool" id="follow">個体追跡</button><button class="tool" id="bookOpen">生物図鑑</button></div></div>
+<div id="inspect"><button class="close" id="inspectClose">×</button><div class="meta" id="inspectClass">個体記録</div><h3 id="inspectName">---</h3><div class="meta" id="inspectMeta"></div><div class="desc" id="inspectDesc"></div></div>
+<div id="book"><div id="bookHead"><div><h2>FIELD ENCYCLOPEDIA</h2><div class="sub">観測された種と、世界に残された進化の記録</div></div><button id="bookClose">閉じる</button></div><div class="sub" id="bookCount"></div><div id="entries"></div><div id="timeline"></div></div>
+<div id="notice"></div></div>
 <script>
 (()=>{
-"use strict";
-const canvas=document.getElementById('c'),ctx=canvas.getContext('2d',{alpha:false});
-const stage=document.getElementById('stage'),readout=document.getElementById('readout'),speciesLabel=document.getElementById('species');
-let W=900,H=500,DPR=1,last=0,elapsed=0,cam=0,keys={left:false,right:false,jump:false,hide:false},jumpLock=false;
+'use strict';
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d'),stage=document.getElementById('stage');
+let W=900,H=500,D=1,last=0,worldTime=0,camera=0,followId=null,selected=null,noticeTimer=0;
 const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
-function resize(){W=stage.clientWidth;H=stage.clientHeight;DPR=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0)}
+function resize(){W=stage.clientWidth;H=stage.clientHeight;D=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0)}
 addEventListener('resize',resize);resize();
-document.querySelectorAll('.ctrl').forEach(b=>{const k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;b.classList.add('on')},off=e=>{e.preventDefault();keys[k]=false;b.classList.remove('on')};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,off))});
-addEventListener('keydown',e=>{if(['ArrowLeft','a','ArrowRight','d',' ','ArrowUp','w'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true;if(e.key===' '||e.key==='ArrowUp'||e.key==='w')keys.jump=true;if(e.key==='Shift')keys.hide=true});
-addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false;if(e.key===' '||e.key==='ArrowUp'||e.key==='w')keys.jump=false;if(e.key==='Shift')keys.hide=false});
 const species={
- grazer:{name:'地表採餌種',size:1.0,hue:'#c6b09a',dark:'#55424a',accent:'#d85d91',speed:145,form:'slug'},
- hunter:{name:'裂顎捕食種',size:1.22,hue:'#66505b',dark:'#211b24',accent:'#dc568d',speed:180,form:'stalker'},
- crawler:{name:'触肢徘徊種',size:.7,hue:'#b39b83',dark:'#55434a',accent:'#d7a1a0',speed:105,form:'many'},
- brute:{name:'装甲巨体',size:1.8,hue:'#746052',dark:'#30282c',accent:'#d46d8d',speed:65,form:'shell'},
- skitter:{name:'微小多脚種',size:.48,hue:'#c3a47f',dark:'#51423c',accent:'#d45a94',speed:220,form:'insect'},
- leech:{name:'吸着伸長種',size:1.12,hue:'#a86672',dark:'#38232f',accent:'#e18cae',speed:125,form:'eel'},
- jelly:{name:'浮遊膜種',size:1.28,hue:'#d1c0b6',dark:'#68515f',accent:'#d96d9c',speed:75,form:'float'}
+ grazer:{name:'白膜の這行種',kind:'基礎種',size:1.0,speed:34,diet:'菌膜・柔らかい植物',habitat:'湿った地表・岩陰',life:440,colour:'#d8c3b8',dark:'#493943',pink:'#c65a89',form:0,desc:'低い姿勢で地表を這う。頭部から伸びる感覚糸で周囲の振動を探り、菌膜を削り取る。'},
+ hunter:{name:'裂冠の待伏種',kind:'捕食種',size:1.25,speed:49,diet:'小型生物',habitat:'岩棚・暗い通路',life:510,colour:'#795361',dark:'#211923',pink:'#d14d89',form:1,desc:'長い四肢を折り畳み、獲物が近づくまで動かない。頭部の裂けた感覚器官が微かな動きを拾う。'},
+ crawler:{name:'多節の触肢種',kind:'徘徊種',size:.72,speed:29,diet:'菌類・微小生物',habitat:'岩の隙間',life:360,colour:'#a98e80',dark:'#43323b',pink:'#b85d84',form:2,desc:'複数の触肢で地面を探りながら移動する。狭い場所を好み、危険を感じると体を薄く折り畳む。'},
+ brute:{name:'棘背の巨躯種',kind:'大型種',size:1.85,speed:19,diet:'植物・小型生物',habitat:'広い岩棚',life:620,colour:'#59434c',dark:'#19161d',pink:'#d64f8d',form:3,desc:'厚い外皮と背中の棘を持つ大型生物。動きは遅いが、近づくものを押しのけて餌場を守る。'},
+ skitter:{name:'微小多脚種',kind:'小型種',size:.48,speed:58,diet:'胞子・微小生物',habitat:'植物の根元',life:210,colour:'#c1a38b',dark:'#4a3540',pink:'#cf6b9b',form:4,desc:'細い脚を高速で動かす小型種。群れで餌場を共有し、捕食者の気配に敏感。'},
+ leech:{name:'伸縮吸着種',kind:'軟体種',size:1.08,speed:26,diet:'菌膜・残骸',habitat:'水辺・湿地',life:390,colour:'#a96b7b',dark:'#382431',pink:'#df83a4',form:5,desc:'体を伸縮させて移動し、吸盤状の器官で壁面に張り付く。水分の多い環境を好む。'},
+ jelly:{name:'浮遊膜の漂流種',kind:'浮遊種',size:1.18,speed:15,diet:'浮遊胞子',habitat:'開けた空間',life:330,colour:'#d4c0c1',dark:'#62485e',pink:'#d56e9c',form:6,desc:'薄い膜を脈動させて浮遊する。長い触手で空気中の胞子を絡め取る。'}
 };
-const platforms=[
-{x:-500,y:H*.79,w:1200},{x:790,y:H*.69,w:440},{x:1300,y:H*.82,w:720},{x:2050,y:H*.7,w:430},{x:2490,y:H*.84,w:850},{x:3380,y:H*.72,w:560},{x:3970,y:H*.81,w:950},{x:4950,y:H*.68,w:600},{x:5580,y:H*.82,w:1100}
-];
-const worldW=6700;
-const player={x:160,y:0,vx:0,vy:0,ground:false,dir:1,energy:1,hidden:false,type:'grazer',age:0};
-function floorAt(x){let best=H*.86;for(const p of platforms)if(x>=p.x&&x<=p.x+p.w)best=Math.min(best,p.y);return best}
-player.y=floorAt(player.x)-23;
-const creatures=[];
-function addCreature(type,x,y,scale=1){const d=species[type];creatures.push({id:creatures.length,type,x,y,vx:rand(-20,20),vy:0,dir:Math.random()<.5?-1:1,scale:scale*d.size,phase:rand(0,TAU),energy:rand(.5,1),age:rand(10,100),ground:true,homeX:x,alert:0})}
-for(let i=0;i<86;i++){const types=Object.keys(species),type=types[Math.floor(Math.random()*types.length)],x=rand(260,worldW-100),y=floorAt(x)-rand(10,110);addCreature(type,x,y,rand(.65,1.25))}
-for(let i=0;i<7;i++)addCreature('brute',600+i*850,floorAt(600+i*850)-20,rand(.8,1.25));
-function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+const worldWidth=7200,platforms=[{x:-200,y:.79,w:920},{x:720,y:.7,w:540},{x:1280,y:.82,w:820},{x:2130,y:.73,w:570},{x:2730,y:.84,w:800},{x:3560,y:.69,w:560},{x:4150,y:.81,w:870},{x:5050,y:.72,w:610},{x:5700,y:.83,w:1700}];
+function floorAt(x){let y=H*.86;for(const p of platforms)if(x>=p.x&&x<=p.x+p.w)y=Math.min(y,H*p.y);return y}
+let nextId=1,creatures=[],plants=[],history=[],known=new Set(),speciesMeta={};
+function register(type,reason='初回観測'){if(!species[type])return;const first=!known.has(type);known.add(type);speciesMeta[type]??={first:Math.floor(worldTime),reason,generations:0};if(first)toast('新しい種を記録：'+species[type].name)}
+function make(type,x,y,genes={}){const d=species[type];const o={id:nextId++,type,x,y,vx:rand(-5,5),vy:0,dir:Math.random()<.5?-1:1,age:rand(0,80),energy:rand(.58,.98),hunger:rand(.05,.45),phase:rand(0,TAU),traits:{speed:genes.speed??rand(.8,1.2),size:genes.size??rand(.85,1.15),sense:genes.sense??rand(.7,1.3),aggression:genes.aggression??rand(.2,.8),metabolism:genes.metabolism??rand(.8,1.2)},repro:rand(45,110),mature:rand(65,100),cooldown:0,alive:true,offspring:0};creatures.push(o);register(type);return o}
+for(let i=0;i<42;i++){const types=['grazer','crawler','skitter','leech','jelly','hunter','brute'];const t=types[Math.floor(Math.random()*types.length)],x=rand(100,worldWidth-100);make(t,x,floorAt(x)-18)}
+for(let i=0;i<120;i++){const x=rand(0,worldWidth);plants.push({x,y:floorAt(x)-rand(1,8),energy:rand(.35,1),kind:Math.random()<.3?'fungus':'moss',phase:rand(0,TAU)})}
+function toast(t){const el=document.getElementById('notice');el.textContent=t;el.style.opacity=1;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.style.opacity=0,2200)}
+function record(event){history.unshift({time:Math.floor(worldTime),event});if(history.length>80)history.length=80}
+function spawnPlant(){if(plants.length<170){const x=rand(0,worldWidth);plants.push({x,y:floorAt(x)-4,energy:.2,kind:Math.random()<.35?'fungus':'moss',phase:rand(0,TAU)})}}
+function nearestPlant(o){let best=null,bd=1e9;for(const p of plants){const d=Math.abs(p.x-o.x);if(d<bd&&d<170&&p.energy>.18){best=p;bd=d}}return best}
+function update(dt){
+ worldTime+=dt;
+ for(const p of plants){p.energy=clamp(p.energy+dt*.006,0,1);p.phase+=dt}
+ if(Math.random()<dt*.18)spawnPlant();
+ for(const o of creatures){if(!o.alive)continue;const d=species[o.type];o.age+=dt;o.hunger=clamp(o.hunger+dt*.008*o.traits.metabolism,0,1);o.energy=clamp(o.energy-dt*(.0015+.001*o.traits.metabolism),0,1);o.repro-=dt;o.cooldown=Math.max(0,o.cooldown-dt);o.phase+=dt*(o.type==='skitter'?4:1.5);
+  let target=null,threat=null,nearest=1e9;
+  for(const other of creatures){if(other===o||!other.alive)continue;const dx=other.x-o.x,dist=Math.abs(dx);if(dist>210)continue;
+   if(['hunter','brute'].includes(o.type)&&['grazer','skitter','crawler'].includes(other.type)&&dist<nearest){nearest=dist;target=other}
+   if(['grazer','skitter','crawler'].includes(o.type)&&['hunter','brute'].includes(other.type)&&dist<95*o.traits.sense)threat=other;
+  }
+  let desire=Math.sin(worldTime*.17+o.phase*.19)*.24;
+  if(threat){desire=-Math.sign(threat.x-o.x)*1.4;o.energy=clamp(o.energy-.0005,0,1)}
+  else if(target&&o.hunger>.35){desire=Math.sign(target.x-o.x)*1.1;if(Math.abs(target.x-o.x)<22){target.alive=false;o.hunger=0;o.energy=clamp(o.energy+.24,0,1);record(species[o.type].name+' が '+species[target.type].name+' を捕食');}}
+  else if(o.hunger>.25&&['grazer','crawler','skitter','leech'].includes(o.type)){const p=nearestPlant(o);if(p){desire=Math.sign(p.x-o.x)*.7;if(Math.abs(p.x-o.x)<14){p.energy=clamp(p.energy-.25,0,1);o.hunger=clamp(o.hunger-.24,0,1);o.energy=clamp(o.energy+.09,0,1)}}}
+  const homePull=Math.abs(o.x-(o.homeX??o.x));if(homePull>500)desire=-Math.sign(o.x-(o.homeX??o.x))*.4;
+  o.vx+=desire*d.speed*o.traits.speed*dt;o.vx*=Math.pow(.035,dt);o.vx=clamp(o.vx,-d.speed*o.traits.speed,d.speed*o.traits.speed);o.x=clamp(o.x+o.vx*dt,0,worldWidth);if(Math.abs(o.vx)>1)o.dir=Math.sign(o.vx);
+  const ground=floorAt(o.x);if(o.type==='jelly'){o.y=mix(o.y,ground-95-Math.sin(worldTime*.8+o.phase)*26,dt*.7)}else{o.y=mix(o.y,ground-14,dt*3)}
+  if(o.age>d.life||o.energy<=.01){o.alive=false;record(species[o.type].name+' の個体が消失');}
+  if(o.repro<=0&&o.age>o.mature&&o.energy>.68&&o.hunger<.35&&o.cooldown<=0){
+   const mate=creatures.find(m=>m!==o&&m.alive&&m.type===o.type&&Math.abs(m.x-o.x)<55&&m.age>m.mature&&m.energy>.55&&m.cooldown<=0);
+   if(mate&&creatures.filter(c=>c.alive).length<105){const genes={};for(const k of Object.keys(o.traits)){const v=(o.traits[k]+mate.traits[k])/2;genes[k]=clamp(v+rand(-.09,.09),.55,1.55)}const child=make(o.type,o.x+rand(-15,15),o.y,genes);child.age=0;o.cooldown=mate.cooldown=100;o.offspring++;mate.offspring++;record(species[o.type].name+' が繁殖');}
+   else o.repro=rand(15,35);
+  }
+ }
+ creatures=creatures.filter(o=>o.alive||o===selected);
+ // Mutation and speciation: persistent inherited traits drift under ecological pressure.
+ if(Math.random()<dt*.035&&creatures.filter(o=>o.alive).length>25&&creatures.filter(o=>o.alive).length<105){
+  const candidates=creatures.filter(o=>o.alive&&o.age>90&&o.offspring>0);if(candidates.length){const parent=candidates[Math.floor(Math.random()*candidates.length)],newType='variant'+(Object.keys(species).filter(k=>k.startsWith('variant')).length+1);
+   if(!species[newType]&&Object.keys(species).filter(k=>k.startsWith('variant')).length<18){
+    const base=species[parent.type],shift=rand(-1,1),palette=['#806174','#b58c87','#594c65','#a77b91','#70616b'];
+    species[newType]={...base,name:['裂紋','薄翅','棘冠','長肢','暗膜'][Math.floor(Math.random()*5)]+'変異種 '+(Object.keys(species).filter(k=>k.startsWith('variant')).length+1),kind:'新規変異',size:clamp(base.size*rand(.82,1.2),.38,2.1),speed:base.speed*rand(.82,1.18),colour:palette[Math.floor(Math.random()*palette.length)],dark:'#241c28',pink:'#d65a91',form:base.form,life:base.life,diet:base.diet,habitat:base.habitat,desc:'既存種の系統から生じた変異個体群。体格・移動能力・感覚器官に差が確認されている。'};
+    const child=make(newType,parent.x+rand(-8,8),parent.y,{speed:parent.traits.speed*rand(.9,1.1),size:parent.traits.size*rand(.9,1.1),sense:parent.traits.sense*rand(.9,1.1),aggression:parent.traits.aggression,metabolism:parent.traits.metabolism});child.age=0;record('新しい変異系統「'+species[newType].name+'」を確認');register(newType,'突然変異');}
+  }
+ }
+}
 function blob(points,fill,stroke=null,lw=1){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++){const p=points[i],q=points[(i+1)%points.length];ctx.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
-function pigment(x,y,rx,ry,base,dark,seed){const g=ctx.createRadialGradient(x-rx*.3,y-ry*.42,1,x,y,Math.max(rx,ry)*1.2);g.addColorStop(0,base);g.addColorStop(.65,base);g.addColorStop(1,dark);return g}
-function limb(ax,ay,bx,by,cx,cy,width,color){ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(bx,by,cx,cy);ctx.lineCap='round';ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo(bx-1,by-1,cx,cy);ctx.strokeStyle='rgba(240,211,192,.19)';ctx.lineWidth=Math.max(.6,width*.17);ctx.stroke()}
-function drawCreature(o,now,isPlayer=false){
- const s=(o.scale||species[o.type].size),phase=now*3+o.phase,walk=Math.sin(phase);
- ctx.save();ctx.translate(o.x-cam,o.y);ctx.scale(s,s);ctx.scale(o.dir||1,1);
- ctx.fillStyle='rgba(24,17,25,.22)';ctx.beginPath();ctx.ellipse(0,8,25,5,0,0,TAU);ctx.fill();
- const fill=(x,y,rx,ry,light,dark)=>{const g=ctx.createRadialGradient(x-rx*.3,y-ry*.35,1,x,y,Math.max(rx,ry));g.addColorStop(0,light);g.addColorStop(1,dark);return g};
- const stroke=(pts,w,col)=>{ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length-1;i++)ctx.quadraticCurveTo(pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1]);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()};
- const limb=(x,y,kx,ky,fx,fy,w,col)=>stroke([[x,y],[kx,ky],[fx,fy]],w,col);
- if(o.type==='grazer'){
-  // Pale, long-tailed, low-slung wanderer: the intended player silhouette.
-  limb(-8,3,-18,8,-24,2,3,'#5b4650');limb(9,3,17,8,22,3,3,'#5b4650');
-  ctx.fillStyle=fill(0,-2,23,13,'#fff0df','#b9a2a1');ctx.beginPath();ctx.moveTo(17,-3);ctx.quadraticCurveTo(7,-18,-7,-11);ctx.quadraticCurveTo(-20,-9,-18,1);ctx.quadraticCurveTo(-10,12,6,8);ctx.quadraticCurveTo(17,7,17,-3);ctx.fill();
-  stroke([[-13,-5],[-27,-13],[-39,-19]],3,'#eee0d4');stroke([[-11,-4],[-27,-8],[-42,-9]],2,'#d5a0a7');stroke([[3,-9],[13,-17],[19,-20]],2,'#ead9d2');
-  ctx.fillStyle='#201a20';ctx.beginPath();ctx.ellipse(10,-3,2.2,3,0,0,TAU);ctx.fill();ctx.beginPath();ctx.arc(15,2,1.3,0,TAU);ctx.fill();
- }else if(o.type==='hunter'){
-  // Tall, narrow stalker with a dark hood, pink crown and dangling limbs.
-  ctx.fillStyle=fill(0,-9,15,22,'#79505e','#211a25');ctx.beginPath();ctx.ellipse(0,-9,12,19,-.2,0,TAU);ctx.fill();
-  ctx.fillStyle='#d65b91';ctx.beginPath();ctx.moveTo(-11,-19);ctx.quadraticCurveTo(-2,-32,9,-20);ctx.lineTo(7,-13);ctx.lineTo(-9,-13);ctx.fill();
-  for(let i=0;i<4;i++){const x=-8+i*5;limb(x,3,x+(i-1.5)*7,16+walk*2,x+(i-1.5)*10,31,2.3,'#241b27')}
-  stroke([[-7,-15],[-18,-23],[-24,-27]],2,'#b34e7d');stroke([[7,-15],[18,-22],[24,-26]],2,'#d56a98');
-  ctx.fillStyle='#f0d5d2';ctx.beginPath();ctx.arc(3,-10,1.5,0,TAU);ctx.fill();
- }else if(o.type==='brute'){
-  // Huge black quadruped with a jagged magenta dorsal ridge and trailing feelers.
-  for(let i=0;i<4;i++){const x=-15+i*10;limb(x,4,x-4,15+walk*2,x-7,25,5,'#211b24')}
-  ctx.fillStyle=fill(0,-5,33,19,'#57444d','#17151d');ctx.beginPath();ctx.moveTo(-30,-4);ctx.quadraticCurveTo(-25,-22,-8,-19);ctx.quadraticCurveTo(9,-27,27,-10);ctx.quadraticCurveTo(34,0,20,9);ctx.quadraticCurveTo(-9,16,-27,7);ctx.fill();
-  for(let i=0;i<9;i++){const x=-20+i*5.2;ctx.fillStyle=i%2?'#d65a91':'#9c496f';ctx.beginPath();ctx.moveTo(x,-14);ctx.quadraticCurveTo(x-2,-26-(i%3)*4,x+4,-20);ctx.lineTo(x+6,-11);ctx.fill()}
-  stroke([[22,-4],[34,-10],[43,-7]],3,'#d05a8e');
- }else if(o.type==='jelly'){
-  ctx.save();ctx.translate(0,-17+Math.sin(phase)*3);ctx.fillStyle=fill(0,0,20,16,'#ead8d6','#8c6277');ctx.beginPath();ctx.moveTo(-18,2);ctx.quadraticCurveTo(-20,-19,0,-21);ctx.quadraticCurveTo(21,-19,18,2);ctx.quadraticCurveTo(0,11,-18,2);ctx.fill();
-  for(let i=0;i<6;i++){const x=-14+i*5.5,w=Math.sin(phase+i)*4;stroke([[x,2],[x+w,13],[x+w*1.5,27+(i%3)*4]],2,i%2?'#b65b86':'#5a3c56')}ctx.restore();
- }else if(o.type==='leech'){
-  ctx.fillStyle=fill(0,0,27,9,'#c78391','#422a3a');ctx.beginPath();ctx.moveTo(29,0);ctx.quadraticCurveTo(8,-12,-13,-4);ctx.quadraticCurveTo(-31,2,-17,8);ctx.quadraticCurveTo(8,12,29,0);ctx.fill();
-  for(let i=0;i<3;i++)stroke([[13-i*9,0],[21-i*9,7+Math.sin(phase+i)*3],[29-i*10,12]],2.4,'#df8bab');
- }else{
-  const n=o.type==='skitter'?8:6;for(let i=0;i<n;i++){const side=i%2?1:-1,x=-9+Math.floor(i/2)*7;limb(x,1,x+side*9,7+walk*3,x+side*16,17,1.7,'#34262e')}
-  ctx.fillStyle=fill(0,-3,15,11,'#d4b18e','#4a3740');ctx.beginPath();ctx.ellipse(0,-3,14,8,-.15,0,TAU);ctx.fill();
-  for(let i=0;i<4;i++){ctx.fillStyle=i%2?'#d45c91':'#9d7181';ctx.beginPath();ctx.arc(-9+i*6,-8,2,0,TAU);ctx.fill()}
- }
- // painterly flecks, not clean vector outlines
- for(let i=0;i<7;i++){ctx.fillStyle=i%2?'rgba(245,215,204,.16)':'rgba(25,17,25,.16)';ctx.beginPath();ctx.ellipse(Math.sin(i*8+o.phase)*12,Math.cos(i*5+o.phase)*5,1.5,.7,i,0,TAU);ctx.fill()}
- ctx.restore();
+function paint(o,t){const d=species[o.type],s=d.size*o.traits.size,ph=t*2+o.phase,walk=Math.sin(ph),light=d.colour,dark=d.dark,pink=d.pink;ctx.save();ctx.translate(o.x-camera,o.y);ctx.scale(s,s);ctx.scale(o.dir,1);ctx.fillStyle='#17121b55';ctx.beginPath();ctx.ellipse(0,8,28,5,0,0,TAU);ctx.fill();
+ const limb=(a,b,c,e,f,g,w,col)=>{ctx.beginPath();ctx.moveTo(a,b);ctx.quadraticCurveTo(c,e,f,g);ctx.lineCap='round';ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.strokeStyle='#e5c6bd33';ctx.lineWidth=Math.max(.6,w*.16);ctx.stroke()};
+ const grad=(x,y,r)=>{const g=ctx.createRadialGradient(x-r*.3,y-r*.4,1,x,y,r*1.4);g.addColorStop(0,light);g.addColorStop(.62,dark);g.addColorStop(1,'#17131c');return g};
+ if(d.form===0){limb(-8,4,-18,11,-28,5,3,dark);limb(8,3,17,10,25,4,3,dark);blob([[-23,0],[-20,-12],[-7,-16],[8,-11],[20,-4],[16,8],[0,13],[-16,8]],grad(0,0,22));for(let i=0;i<4;i++)limb(-13+i*7,-8,-22+i*6,-18+walk*2,-34+i*7,-21+walk*3,1.7,i%2?pink:light)}
+ else if(d.form===1){blob([[-19,-2],[-15,-17],[-2,-22],[11,-17],[22,-5],[14,9],[-8,12],[-20,5]],grad(0,0,25));for(let i=0;i<6;i++){const x=-15+i*6;limb(x,3,x+(i%2?1:-1)*12,14+walk*3,x+(i%2?1:-1)*21,26,2.6,dark)}for(let i=0;i<5;i++)blob([[-18+i*8,-15],[-15+i*8,-31-(i%2)*5],[-8+i*8,-18]],i%2?pink:'#9d6b83')}
+ else if(d.form===2||d.form===4){for(let i=0;i<8;i++){const side=i%2?1:-1,x=-12+Math.floor(i/2)*7;limb(x,1,x+side*10,8+walk*4,x+side*19,20,1.7,dark)}blob([[-15,0],[-9,-10],[4,-12],[16,-4],[12,6],[-7,9]],grad(0,0,15));for(let i=0;i<3;i++)limb(-7+i*7,-8,-10+i*8,-18,-17+i*8,-24,1.4,pink)}
+ else if(d.form===3){for(let i=0;i<4;i++){const x=-19+i*12;limb(x,6,x-5,18+walk*2,x-9,30,5,dark)}blob([[-34,0],[-29,-17],[-13,-23],[0,-19],[17,-22],[32,-8],[28,10],[7,18],[-20,13]],grad(0,0,36));for(let i=0;i<10;i++){const x=-27+i*6;blob([[x,-14],[x-3,-29-(i%3)*5],[x+4,-19]],i%2?pink:'#785365')}limb(25,-3,38,-11,49,-8,3,pink)}
+ else if(d.form===5){ctx.beginPath();ctx.moveTo(32,0);for(let i=0;i<=16;i++)ctx.lineTo(32-i*4,Math.sin(i*.5+ph)*4);for(let i=16;i>=0;i--)ctx.lineTo(32-i*4,Math.sin(i*.5+ph)*4+8);ctx.closePath();ctx.fillStyle=grad(0,0,28);ctx.fill();for(let i=0;i<4;i++)limb(18-i*9,1,24-i*9,8+walk*2,31-i*10,15,2,pink)}
+ else{ctx.save();ctx.translate(0,-19+Math.sin(ph)*3);blob([[-20,1],[-19,-15],[-9,-24],[6,-23],[20,-9],[15,4],[0,9]],grad(0,0,23));for(let i=0;i<8;i++)limb(-17+i*5,2,-17+i*5+walk*3,17,-18+i*5+walk*4,34+(i%3)*4,2,i%2?pink:dark);ctx.restore()}
+ for(let i=0;i<14;i++){ctx.fillStyle=i%3?'#21182138':'#f1d8cf3b';ctx.beginPath();ctx.ellipse(Math.sin(i*8+o.phase)*18,Math.cos(i*5+o.phase)*9,rand(.5,1.6),rand(.4,1.1),i,0,TAU);ctx.fill()}
+ ctx.restore()}
+function backdrop(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#c09b98');g.addColorStop(.55,'#806875');g.addColorStop(1,'#362d39');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);for(let i=0;i<20;i++){const x=(i*127-camera*.15)%(W+120)-60,y=40+(i*47)%Math.floor(H*.5),r=65+(i%4)*28;const q=ctx.createRadialGradient(x,y,1,x,y,r);q.addColorStop(0,'#e2c1ae28');q.addColorStop(1,'#49384800');ctx.fillStyle=q;ctx.fillRect(x-r,y-r,r*2,r*2)}
+ for(let i=0;i<25;i++){const x=(i*103-camera*.25)%(W+100)-50,h=90+(i*31)%150;ctx.fillStyle='#332a383d';ctx.fillRect(x,H*.7-h,22+(i%4)*9,h)}}
+function terrain(){for(const p of platforms){const x=p.x-camera;if(x>W||x+p.w<0)continue;const y=H*p.y;const gr=ctx.createLinearGradient(0,y,0,H);gr.addColorStop(0,'#63505a');gr.addColorStop(.18,'#3c303b');gr.addColorStop(1,'#211d26');ctx.fillStyle=gr;ctx.fillRect(x,y,p.w,H-y);ctx.fillStyle='#a17b7c';ctx.fillRect(x,y,p.w,3);for(let k=0;k<p.w;k+=32){ctx.fillStyle='#b18b8b33';ctx.fillRect(x+k,y-3,2,4)}}
+ for(const p of plants){const x=p.x-camera;if(x< -20||x>W+20||p.energy<.15)continue;ctx.strokeStyle=p.kind==='fungus'?'#9b6c8c':'#8d776f';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,p.y);ctx.quadraticCurveTo(x-4,p.y-10,x+Math.sin(p.phase)*4,p.y-17-p.energy*7);ctx.stroke();ctx.fillStyle=p.kind==='fungus'?'#d2a5b0':'#b5a18b';ctx.beginPath();ctx.ellipse(x+Math.sin(p.phase)*4,p.y-18-p.energy*7,3,2,0,0,TAU);ctx.fill()}}
+function draw(){backdrop();terrain();const visible=creatures.filter(o=>o.x>camera-90&&o.x<camera+W+90).sort((a,b)=>a.y-b.y);for(const o of visible)paint(o,worldTime);if(selected&&selected.alive){ctx.strokeStyle='#f2c4d4aa';ctx.lineWidth=1;ctx.beginPath();ctx.arc(selected.x-camera,selected.y-25,selected.type==='brute'?42:27,0,TAU);ctx.stroke()}
+ document.getElementById('stats').innerHTML='生存個体 '+creatures.filter(o=>o.alive).length+'<br>確認種 '+known.size+' / '+Object.keys(species).length;
+ const phase=['薄暮','夜間','明け方','昼光'][Math.floor((worldTime%240)/60)];document.getElementById('weather').textContent='環境記録 · '+phase+' · '+Math.floor(worldTime/60)+'分経過';
 }
-function drawBackdrop(now){
- ctx.fillStyle='#b9a2a0';ctx.fillRect(0,0,W,H);
- const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#d5b8a8');g.addColorStop(.62,'#927b83');g.addColorStop(1,'#54434f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- // One flat, non-parallax silhouette: no layered depth or foreground scrolling.
- ctx.fillStyle='rgba(55,43,55,.24)';
- for(let i=0;i<17;i++){const x=i*95-cam*.0,h=95+(i*47)%180,w=34+(i*13)%45;ctx.fillRect(x,H*.69-h,w,h);ctx.fillRect(x-5,H*.69-h+13,w+10,5)}
- ctx.fillStyle='rgba(224,190,170,.08)';ctx.fillRect(0,H*.54,W,H*.18);
-}
-function drawTerrain(){
- for(const p of platforms){const x=p.x-cam;if(x>W+30||x+p.w< -30)continue;
-  ctx.fillStyle='#30252f';ctx.fillRect(x,p.y,p.w,H-p.y);
-  ctx.fillStyle='#66505a';ctx.fillRect(x,p.y,p.w,7);
-  ctx.fillStyle='rgba(218,157,170,.18)';
-  for(let i=0;i<p.w;i+=31){ctx.fillRect(x+i,p.y-3,2,3+Math.sin(i*.3)*2)}
- }
- // Ground growth belongs to the same 2D plane.
- for(let i=0;i<20;i++){const x=((i*137-cam)%(W+80)+W+80)%(W+80)-30,y=H*.82;ctx.strokeStyle=i%3?'#87556b':'#c06b8d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x-5,y-17,x+3,y-29-(i%4)*4);ctx.stroke();ctx.fillStyle='#c8879b';ctx.beginPath();ctx.arc(x+3,y-29-(i%4)*4,2.5,0,TAU);ctx.fill()}
-}
-function update(dt){elapsed+=dt;player.age+=dt;const dir=(keys.right?1:0)-(keys.left?1:0);if(dir){player.vx+=dir*620*dt;player.dir=dir}else player.vx*=Math.pow(.0008,dt);player.vx=clamp(player.vx,-species.grazer.speed,species.grazer.speed);
-if(keys.jump&&!jumpLock&&player.ground){player.vy=-330;jumpLock=true;player.ground=false}if(!keys.jump)jumpLock=false;
-player.vy+=850*dt;player.x=clamp(player.x+player.vx*dt,0,worldW-30);player.y+=player.vy*dt;
-const fy=floorAt(player.x);if(player.y>=fy-21){player.y=fy-21;player.vy=0;player.ground=true}else player.ground=false;player.hidden=keys.hide;player.energy=clamp(player.energy-(keys.hide?.004:.001)*dt,0,1);
-for(const o of creatures){o.age+=dt;o.phase+=dt*(o.type==='skitter'?3:1);o.alert=Math.max(0,o.alert-dt);const dx=player.x-o.x,dist=Math.abs(dx);if(dist<230&&o.type==='hunter'&&Math.random()<dt*.9)o.alert=2.5;
-let desire=Math.sin(elapsed*.55+o.phase*.2)*.35;if(o.type==='hunter'&&dist<260&&!player.hidden){desire=Math.sign(dx);o.alert=1.8}else if(o.type==='grazer'&&dist<100&&o.type!=='hunter')desire=-Math.sign(dx)*.35;
-if(Math.abs(o.x-o.homeX)>170)desire=-Math.sign(o.x-o.homeX);o.vx+=desire*species[o.type].speed*.75*dt;o.vx*=Math.pow(.035,dt);o.vx=clamp(o.vx,-species[o.type].speed,species[o.type].speed);o.x=clamp(o.x+o.vx*dt,0,worldW);if(Math.abs(o.vx)>2)o.dir=Math.sign(o.vx);
-const ground=floorAt(o.x);if(o.type==='jelly'){o.y=mix(o.y,ground-75-Math.sin(elapsed*1.3+o.phase)*28,dt*1.2)}else{o.y=mix(o.y,ground-10,dt*5)}
-}
-cam=clamp(player.x-W*.38,0,worldW-W);
-}
-function render(now){ctx.clearRect(0,0,W,H);drawBackdrop(now);drawTerrain();const visible=creatures.filter(o=>o.x>cam-120&&o.x<cam+W+120).sort((a,b)=>a.y-b.y);for(const o of visible)drawCreature(o,now);drawCreature(player,now,true);
- // faint atmospheric rain and grain
- ctx.strokeStyle='rgba(230,210,200,.12)';ctx.lineWidth=.6;for(let i=0;i<26;i++){const x=(i*71+now*13)%W,y=(i*47+now*37)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3,y+9);ctx.stroke()}
- const alive=creatures.length+1;readout.innerHTML='生存個体 '+alive+'<br>観測距離 '+Math.round(player.x)+' m';speciesLabel.textContent=species[player.type].name+' · '+(player.ground?'地表':'移動中')+(player.hidden?' · 遮蔽中':'');
-}
-function frame(ts){const dt=Math.min(.04,(ts-last)/1000||0);last=ts;update(dt);render(elapsed);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function openInspect(o){selected=o;document.getElementById('inspect').classList.add('show');const d=species[o.type];document.getElementById('inspectClass').textContent='INDIVIDUAL RECORD · #'+o.id;document.getElementById('inspectName').textContent=d.name;document.getElementById('inspectMeta').innerHTML='分類：'+d.kind+'<br>年齢：'+Math.floor(o.age)+' / '+d.life+'<br>体格：'+(d.size*o.traits.size).toFixed(2)+'<br>空腹度：'+Math.round(o.hunger*100)+'%<br>生息環境：'+d.habitat+'<br>食性：'+d.diet+'<br>子孫数：'+o.offspring;document.getElementById('inspectDesc').textContent=d.desc}
+function openBook(){const root=document.getElementById('entries');root.innerHTML='';const keys=Object.keys(species);for(const k of keys){const d=species[k],knownIt=known.has(k),m=speciesMeta[k]||{};const el=document.createElement('div');el.className='entry'+(knownIt?'':' locked');el.innerHTML='<strong>'+(knownIt?d.name:'？？？ 未確認種')+'</strong><small>'+(knownIt?'分類：'+d.kind+'<br>食性：'+d.diet+'<br>生息地：'+d.habitat+'<br>記録世代：'+(m.generations||0):'まだ観測記録がありません。')+'</small>';root.appendChild(el)}
+ document.getElementById('bookCount').textContent='登録 '+known.size+' 種 · 未確認 '+(keys.length-known.size)+' 種';
+ document.getElementById('timeline').innerHTML='<b>EVOLUTION / FIELD LOG</b><br>'+history.slice(0,22).map(h=>'['+Math.floor(h.time/60)+'m '+(h.time%60)+'s] '+h.event).join('<br>');document.getElementById('book').classList.add('show')}
+function pick(x,y){let best=null,bd=1e9;for(const o of creatures){if(!o.alive)continue;const dx=o.x-camera-x,dy=o.y-y,dist=dx*dx+dy*dy;if(dist<bd&&dist<1900){best=o;bd=dist}}if(best){openInspect(best);followId=null}}
+canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;canvas.setPointerCapture(e.pointerId);canvas._drag={x:e.clientX,last:x,moved:false,start:y}});
+canvas.addEventListener('pointermove',e=>{const q=canvas._drag;if(!q)return;const dx=e.clientX-q.x;if(Math.abs(dx)>5)q.moved=true;if(q.moved){camera=clamp(camera-dx*(W/(canvas.getBoundingClientRect().width)),0,worldWidth-W);q.x=e.clientX}});
+canvas.addEventListener('pointerup',e=>{const q=canvas._drag;if(q&&!q.moved){const r=canvas.getBoundingClientRect();pick((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H)}canvas._drag=null});
+document.getElementById('bookOpen').onclick=openBook;document.getElementById('bookClose').onclick=()=>document.getElementById('book').classList.remove('show');document.getElementById('inspectClose').onclick=()=>{document.getElementById('inspect').classList.remove('show');selected=null};
+document.getElementById('follow').onclick=()=>{if(selected&&selected.alive){followId=followId===selected.id?null:selected.id;toast(followId?'個体を追跡中':'追跡を解除')}else toast('生物をタップして個体を選択')};
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);if(followId!==null){const o=creatures.find(c=>c.id===followId&&c.alive);if(o)camera=mix(camera,clamp(o.x-W*.48,0,worldWidth-W),dt*2);else followId=null}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 })();
 </script></body></html>
