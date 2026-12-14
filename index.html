@@ -70,6 +70,10 @@ function makeWorld(){
  for(let i=0;i<19;i++)creatures.push(makeCreature("grazer"));
  for(let i=0;i<7;i++)creatures.push(makeCreature("hunter"));
  for(let i=0;i<13;i++)creatures.push(makeCreature("crawler"));
+ for(let i=0;i<5;i++)creatures.push(makeCreature("brute"));
+ for(let i=0;i<10;i++)creatures.push(makeCreature("skitter"));
+ for(let i=0;i<5;i++)creatures.push(makeCreature("leech"));
+ for(let i=0;i<4;i++)creatures.push(makeCreature("jelly"));
 }
 function makeTraits(type){
  const t={boldness:rand(.12,.88),curiosity:rand(.08,.95),sociability:rand(.05,.95),vigilance:rand(.12,.95),persistence:rand(.08,.95),aggression:rand(.05,.95),activity:rand(.15,.95)};
@@ -78,13 +82,13 @@ function makeTraits(type){
  if(type==="crawler"){t.curiosity=rand(.35,.98);t.activity=rand(.1,.72);t.sociability=rand(.02,.65)}
  return t
 }
-function makeCreature(type){const scale=rand(.72,1.42);return {id:Math.random().toString(36).slice(2,7),type,x:rand(25,W-25),y:rand(25,H-25),r:(type==="hunter"?14:type==="crawler"?5.5:8)*scale,scale,variant:Math.floor(rand(0,4)),feelers:Math.floor(rand(2,7)),dir:rand(0,Math.PI*2),energy:rand(.55,1),age:0,state:"探索",alert:0,target:null,think:rand(.2,1.2),cool:0,repro:rand(18,42),traits:makeTraits(type),memory:{threat:0,lastThreat:null,lastFood:null}}}
+function makeCreature(type){const ranges={hunter:[.78,1.3,14],crawler:[.55,1.25,5.5],grazer:[.72,1.42,8],brute:[1.35,2.05,18],skitter:[.48,.82,4.2],leech:[.78,1.35,9],jelly:[.8,1.55,11]};const q=ranges[type]||ranges.grazer,scale=rand(q[0],q[1]);return {id:Math.random().toString(36).slice(2,7),type,x:rand(25,W-25),y:rand(25,H-25),r:q[2]*scale,scale,variant:Math.floor(rand(0,6)),feelers:Math.floor(rand(2,9)),dir:rand(0,Math.PI*2),vx:0,vy:0,energy:rand(.55,1),age:0,state:"探索",alert:0,target:null,think:rand(.2,1.2),cool:0,repro:rand(18,42),traits:makeTraits(type),memory:{threat:0,lastThreat:null,lastFood:null}}}
 function blocked(x,y,r){return rocks.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+2)}
 function inCover(c){return cover.some(o=>Math.hypot(o.x-c.x,o.y-c.y)<o.r*.78)}
 function lineBlocked(a,b){for(const o of [...rocks,...cover]){const vx=b.x-a.x,vy=b.y-a.y,t=clamp(((o.x-a.x)*vx+(o.y-a.y)*vy)/(vx*vx+vy*vy||1),0,1);if(Math.hypot(a.x+vx*t-o.x,a.y+vy*t-o.y)<o.r*.83)return true}return false}
 function visible(h,p){if(p.hidden)return false;const d=dist(h,p);if(d>235||lineBlocked(h,p))return false;const ang=Math.atan2(p.y-h.y,p.x-h.x),diff=Math.atan2(Math.sin(ang-h.dir),Math.cos(ang-h.dir));return Math.abs(diff)<.62}
-function choosePrey(h){let best=null,score=Infinity;for(const c of creatures){if(c.type!=="grazer"||!c.alive)continue;const d=dist(h,c);if(d>260)continue;const s=d+(c.hidden?125:0)+(lineBlocked(h,c)?90:0)+(c===player?8:0)+(1-h.traits.boldness)*24-(h.traits.persistence*13);if(s<score){score=s;best=c}}return best}
-function move(c,angle,speed,dt){c.dir=angle;const nx=c.x+Math.cos(angle)*speed*dt,ny=c.y+Math.sin(angle)*speed*dt;if(!blocked(nx,c.y,c.r))c.x=clamp(nx,c.r,W-c.r);if(!blocked(c.x,ny,c.r))c.y=clamp(ny,c.r,H-c.r)}
+function choosePrey(h){let best=null,score=Infinity;for(const c of creatures){if(!["grazer","skitter","leech","jelly"].includes(c.type)||!c.alive)continue;const d=dist(h,c);if(d>260)continue;const s=d+(c.hidden?125:0)+(lineBlocked(h,c)?90:0)+(c===player?8:0)+(1-h.traits.boldness)*24-(h.traits.persistence*13);if(s<score){score=s;best=c}}return best}
+function move(c,angle,speed,dt){c.vx??=0;c.vy??=0;const turn={brute:1.8,jelly:1.25,leech:3.2,crawler:5.5,skitter:8,hunter:4.8,grazer:3.7}[c.type]||3.5;let da=Math.atan2(Math.sin(angle-c.dir),Math.cos(angle-c.dir));c.dir+=da*Math.min(1,turn*dt);const accel={brute:34,jelly:25,leech:62,crawler:88,skitter:175,hunter:105,grazer:92}[c.type]||80;let tx=Math.cos(c.dir)*speed,ty=Math.sin(c.dir)*speed;if(c.type==="jelly"){tx+=Math.sin(time*1.7+c.id.length)*9;ty+=Math.cos(time*1.3+c.x*.02)*8}const blend=1-Math.exp(-accel*dt/Math.max(1,speed+12));c.vx+=(tx-c.vx)*blend;c.vy+=(ty-c.vy)*blend;const nx=c.x+c.vx*dt,ny=c.y+c.vy*dt;if(!blocked(nx,c.y,c.r))c.x=clamp(nx,c.r,W-c.r);else c.vx*=-.18;if(!blocked(c.x,ny,c.r))c.y=clamp(ny,c.r,H-c.r);else c.vy*=-.18}
 function step(dt){
  time+=dt;
  for(const p of plants)p.energy=Math.min(1,p.energy+dt*.009);
@@ -101,7 +105,7 @@ function step(dt){
   }else if(c!==player){
    c.think-=dt;
    let threat=null,threatScore=Infinity;
-   if(c.type==="grazer"){for(const h of creatures){if(h.type!=="hunter")continue;const d=dist(c,h);if(d<190&&d/(.5+c.traits.vigilance)<threatScore){threat=h;threatScore=d/(.5+c.traits.vigilance)}}}
+   if(["grazer","skitter","leech","jelly"].includes(c.type)){for(const h of creatures){if(h.type!=="hunter")continue;const d=dist(c,h);if(d<190&&d/(.5+c.traits.vigilance)<threatScore){threat=h;threatScore=d/(.5+c.traits.vigilance)}}}
    if(threat&&dist(c,threat)<150){
     c.memory.threat=Math.min(1,c.memory.threat+dt*(.35+c.traits.vigilance));
     c.memory.lastThreat={x:threat.x,y:threat.y};
@@ -117,8 +121,11 @@ function step(dt){
      if(nearest&&nd>34&&nd<180&&Math.random()<c.traits.sociability*.035){c.dir=Math.atan2(nearest.y-c.y,nearest.x-c.x)}
     }
     if(c.type==="crawler"&&c.traits.curiosity>.65&&Math.random()<dt*.12)c.dir+=rand(-2.4,2.4);
+    if(c.type==="skitter"&&Math.random()<dt*(.8+c.traits.curiosity))c.dir+=rand(-1.25,1.25);
+    if(c.type==="jelly"&&Math.random()<dt*.35)c.dir+=rand(-.8,.8);
+    if(c.type==="leech"&&c.traits.persistence>.55&&c.memory.lastFood&&Math.random()<dt*.2)c.dir=Math.atan2(c.memory.lastFood.y-c.y,c.memory.lastFood.x-c.x);
     c.think-=dt;if(c.think<=0){const turn=rand(-1.5,1.5)*(1.25-c.traits.curiosity*.55);c.dir+=turn;c.think=rand(.35,1.8)*(1.25-c.traits.activity*.35)}
-    move(c,c.dir,(c.type==="crawler"?9+c.traits.activity*9:18+c.traits.activity*22),dt);
+    move(c,c.dir,({crawler:9,skitter:42,jelly:13,leech:16,brute:10,grazer:18}[c.type]||18)+c.traits.activity*({crawler:9,skitter:30,jelly:8,leech:12,brute:7,grazer:22}[c.type]||22),dt);
    }
    if(c.energy<.72){const f=plants.reduce((a,b)=>dist(c,a)<dist(c,b)?a:b,plants[0]);if(f&&dist(c,f)<c.r+f.r+7){c.energy=Math.min(1,c.energy+(c.type==="crawler"?.1:.18));f.energy=Math.max(0,f.energy-.22);c.memory.lastFood={x:f.x,y:f.y}}}
   }
@@ -127,7 +134,7 @@ function step(dt){
  // Reproduction blends parental traits and introduces small mutations.
  if(creatures.length<72){for(const c of creatures){if(c===player||c.repro>0||c.energy<.78||c.age<28)continue;const mate=creatures.find(o=>o!==c&&o!==player&&o.type===c.type&&o.repro<=0&&o.energy>.78&&o.age>28&&dist(c,o)<24);if(!mate)continue;const child=makeCreature(c.type);child.x=clamp((c.x+mate.x)/2+rand(-12,12),child.r,W-child.r);child.y=clamp((c.y+mate.y)/2+rand(-12,12),child.r,H-child.r);for(const key of Object.keys(c.traits))child.traits[key]=clamp((c.traits[key]+mate.traits[key])/2+rand(-.09,.09),.02,.98);child.energy=.72;child.age=0;child.repro=rand(30,55);c.energy-=.18;mate.energy-=.18;c.repro=mate.repro=rand(35,65);creatures.push(child);births++;break}}
  if(!player.alive){respawnTimer+=dt;if(respawnTimer>3){const next=makeCreature("grazer");next.id="you";next.x=rand(W*.15,W*.85);next.y=rand(H*.15,H*.85);next.energy=.85;next.stamina=1;next.alive=true;next.hidden=false;player=next;creatures.push(player);respawnTimer=0;$("message").textContent="新しい個体として生態域へ戻った。世界は続いている。"}}
- if(player.alive){player.hidden=inCover(player);if(stick.pointer!==null&&Math.hypot(stick.x,stick.y)>.12){const a=Math.atan2(stick.y,stick.x);player.dir=a;move(player,a,90*Math.hypot(stick.x,stick.y),dt);player.hidden=inCover(player)}player.energy=Math.max(0,player.energy-dt*(player.hidden?.0012:.002));player.stamina=Math.min(1,player.stamina+dt*.12)}
+ if(player.alive){player.hidden=inCover(player);if(stick.pointer!==null&&Math.hypot(stick.x,stick.y)>.12){const a=Math.atan2(stick.y,stick.x);move(player,a,({brute:42,skitter:128,jelly:48,leech:58,crawler:66}[player.type]||90)*Math.hypot(stick.x,stick.y),dt);player.hidden=inCover(player)}else move(player,player.dir,0,dt);player.energy=Math.max(0,player.energy-dt*(player.hidden?.0012:.002));player.stamina=Math.min(1,player.stamina+dt*.12)}
 }
 function draw(){
  ctx.clearRect(0,0,W,H);const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,"#101615");g.addColorStop(.42,"#171b17");g.addColorStop(1,"#070b0b");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -140,7 +147,7 @@ function draw(){
  for(const p of plants){if(p.energy<.18)continue;ctx.save();ctx.translate(p.x,p.y);ctx.strokeStyle="#72775a";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,5);ctx.bezierCurveTo(-4,-1,5,-4,Math.sin(time+p.x)*5,-10-p.energy*5);ctx.stroke();ctx.fillStyle="#8b8b68";ctx.beginPath();ctx.moveTo(Math.sin(p.x)*2,-7);ctx.bezierCurveTo(-8,-14,-3,-17,1,-11);ctx.bezierCurveTo(8,-17,9,-8,Math.sin(p.x)*2,-7);ctx.fill();ctx.strokeStyle="#c0ad7b55";ctx.stroke();ctx.restore()}
  // hunter's field of view: pale, thin red lines, occlusion still matters for detection
  for(const h of creatures.filter(c=>c.type==="hunter")){ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.dir);ctx.fillStyle="rgba(177,91,83,.075)";ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,235,-.62,.62);ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(208,133,119,.48)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(235*Math.cos(-.62),235*Math.sin(-.62));ctx.moveTo(0,0);ctx.lineTo(235*Math.cos(.62),235*Math.sin(.62));ctx.stroke();ctx.restore()}
- for(const c of creatures){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.dir);ctx.scale(c.scale||1,c.scale||1);if(c.type==="hunter"){
+ for(const c of creatures){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.dir);const pulse=Math.sin(time*(c.type==="skitter"?13:c.type==="brute"?2.2:5)+c.x*.07);ctx.scale((c.scale||1)*(1+pulse*.045),(c.scale||1)*(1-pulse*.045));if(c.type==="brute"){ctx.fillStyle="#373d35";ctx.beginPath();ctx.moveTo(21,-3);ctx.lineTo(14,-13);ctx.lineTo(1,-16);ctx.lineTo(-13,-11);ctx.lineTo(-22,-3);ctx.lineTo(-18,9);ctx.lineTo(-5,15);ctx.lineTo(12,12);ctx.lineTo(23,5);ctx.closePath();ctx.fill();ctx.strokeStyle="#777967";ctx.lineWidth=2;ctx.stroke();for(let k=-1;k<=1;k++){ctx.fillStyle="#555c4c";ctx.beginPath();ctx.moveTo(k*11-5,-8);ctx.lineTo(k*11, -18);ctx.lineTo(k*11+7,-7);ctx.closePath();ctx.fill();ctx.stroke()}ctx.fillStyle="#171b17";ctx.beginPath();ctx.arc(15,-2,2.2,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#777967";ctx.lineWidth=2;for(let k=-1;k<=1;k++){ctx.beginPath();ctx.moveTo(-8,k*7);ctx.lineTo(-17,k*10+3);ctx.lineTo(-21,k*13+5);ctx.stroke()}}else if(c.type==="skitter"){ctx.fillStyle="#77705a";for(let k=0;k<6;k++){const x=-5+k*2.2;ctx.strokeStyle=k%2?"#c0a47b":"#655e4d";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x-5,(k%2?1:-1)*7);ctx.lineTo(x-9,(k%2?1:-1)*12);ctx.stroke()}ctx.beginPath();ctx.ellipse(1,0,7,3.7,.15,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#c0a47b";ctx.stroke();for(let k=-1;k<=1;k++){ctx.beginPath();ctx.moveTo(5,k*1.5);ctx.lineTo(12,k*5);ctx.stroke()}}else if(c.type==="leech"){ctx.fillStyle="#59483f";ctx.beginPath();ctx.moveTo(14,0);for(let k=0;k<7;k++){const x=14-k*4;ctx.lineTo(x,Math.sin(k*.8)*5-4)}for(let k=6;k>=0;k--){const x=14-k*4;ctx.lineTo(x,Math.sin(k*.8)*5+4)}ctx.closePath();ctx.fill();ctx.strokeStyle="#a17b68";ctx.lineWidth=1.1;ctx.stroke();for(let k=0;k<6;k++){ctx.strokeStyle="#c0a18a";ctx.beginPath();ctx.moveTo(10-k*4,-3);ctx.lineTo(10-k*4,3);ctx.stroke()}ctx.fillStyle="#171512";ctx.beginPath();ctx.arc(14,0,2.5,0,Math.PI*2);ctx.fill()}else if(c.type==="jelly"){ctx.fillStyle="rgba(133,151,132,.48)";ctx.strokeStyle="#a8b49a";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(13,0);ctx.bezierCurveTo(13,-16,-10,-19,-14,-3);ctx.bezierCurveTo(-18,9,3,15,13,0);ctx.fill();ctx.stroke();for(let k=-2;k<=2;k++){ctx.strokeStyle="#a2ae91";ctx.beginPath();ctx.moveTo(-4,k*4);ctx.quadraticCurveTo(-10,k*7+Math.sin(time*3+k)*3,-15-k*2,k*9+7);ctx.stroke()}ctx.fillStyle="#1b211a";ctx.beginPath();ctx.arc(6,-3,1.5,0,Math.PI*2);ctx.fill()}else if(c.type==="hunter"){
  ctx.fillStyle="#493b36";ctx.beginPath();ctx.moveTo(19,0);ctx.lineTo(11,-5);ctx.lineTo(4,-4);ctx.lineTo(-4,-10);ctx.lineTo(-15,-7);ctx.lineTo(-19,-2);ctx.lineTo(-13,3);ctx.lineTo(-7,8);ctx.lineTo(4,5);ctx.lineTo(12,7);ctx.closePath();ctx.fill();ctx.strokeStyle="#9a7863";ctx.lineWidth=1.3;ctx.stroke();ctx.strokeStyle="#796b57";ctx.lineWidth=1.5;for(let k=-1;k<=1;k++){ctx.beginPath();ctx.moveTo(-5,k*4);ctx.lineTo(-11,k*8-5);ctx.lineTo(-16,k*10-7);ctx.moveTo(5,k*4);ctx.lineTo(10,k*8+4);ctx.lineTo(15,k*10+7);ctx.stroke()}ctx.strokeStyle="#c0a17a";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(17,-1);ctx.lineTo(24,-5);ctx.moveTo(17,1);ctx.lineTo(25,4);ctx.stroke();ctx.fillStyle="#171a16";ctx.beginPath();ctx.arc(12,-1,2.1,0,Math.PI*2);ctx.fill();
  }else if(c.type==="crawler"){
  ctx.fillStyle="#77705a";ctx.beginPath();ctx.moveTo(8,-1);ctx.lineTo(5,-5);ctx.lineTo(0,-4);ctx.lineTo(-4,-7);ctx.lineTo(-9,-3);ctx.lineTo(-8,2);ctx.lineTo(-3,5);ctx.lineTo(3,4);ctx.closePath();ctx.fill();ctx.strokeStyle="#b19b76";ctx.lineWidth=.8;ctx.stroke();for(let k=0;k<(c.feelers||4);k++){const a=-1.2+k*.48;ctx.strokeStyle=k%2?"#9a8769":"#595b48";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-3,-1);ctx.quadraticCurveTo(-8*Math.cos(a),-8*Math.sin(a),-13*Math.cos(a),-12*Math.sin(a));ctx.stroke()}ctx.fillStyle="#171914";ctx.beginPath();ctx.arc(4,-1,1.1,0,Math.PI*2);ctx.fill();
