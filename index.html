@@ -10,7 +10,7 @@
 *{box-sizing:border-box}html,body,#app{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#090d0e}body{overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #world-wrap{position:relative;width:100%;height:100%;overflow:hidden;background:#090d0c}canvas{display:block;width:100%;height:100%;touch-action:none}
 #topbar{position:absolute;top:max(9px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:2}
-.brand,.stats{background:#080b0be8;border:1px solid #343a34;padding:6px 9px;font-size:10px;letter-spacing:.12em;color:#9c9c8c;box-shadow:0 2px 14px #0009}.brand strong{display:block;font-size:12px;letter-spacing:.24em;color:#c1bdad;font-weight:500}.stats{display:flex;gap:12px}
+.brand,.stats{background:#080b0be8;border:1px solid #343a34;padding:6px 9px;font-size:10px;letter-spacing:.12em;color:#9c9c8c;box-shadow:0 2px 14px #0009}.brand strong{display:block;font-size:12px;letter-spacing:.24em;color:#c1bdad;font-weight:500}.stats{display:flex;gap:12px}#life-panel{position:absolute;left:12px;top:58px;z-index:2;background:#080b0bd9;border:1px solid #343a34;padding:7px 10px;font-size:10px;color:#aaa995;line-height:1.65;pointer-events:none}#pause-game{position:absolute;right:12px;top:139px;z-index:4;background:#121917d9}#pause-screen{position:absolute;inset:0;z-index:7;display:none;place-items:center;background:#050909c9;backdrop-filter:blur(5px)}#pause-screen.open{display:grid}#pause-screen .pause-card{border:1px solid #555849;background:#0b1110f2;padding:22px 28px;text-align:center;min-width:220px}#pause-screen h2{font-size:18px;letter-spacing:.2em;font-weight:500}#pause-screen p{font-size:11px;color:#9c9c8d}
 #message{position:absolute;top:54px;left:50%;transform:translateX(-50%);background:#090d0de8;border:1px solid #48483e;padding:7px 12px;font-size:10px;letter-spacing:.08em;color:#b0aa95;white-space:nowrap;pointer-events:none;z-index:2}
 #settings-open{position:absolute;right:max(12px,env(safe-area-inset-right));top:93px;z-index:4;background:#121917d9}
 #joystick{position:absolute;left:7%;bottom:9%;width:clamp(112px,19vw,166px);aspect-ratio:1;border:1px solid #9c98804a;border-radius:50%;background:radial-gradient(circle,#11161377,#080b0b44 70%);touch-action:none;z-index:3}
@@ -34,7 +34,7 @@ button.primary{background:#393b30;border-color:#8d886e}
 <div id="app"><div id="world-wrap">
 <canvas id="world" aria-label="トップダウン形式の2D生態系"></canvas>
 <div id="topbar"><div class="brand"><strong>FIELD RECORD 07</strong>未分類生態域 / 観測中</div><div class="stats"><span id="clock">00:00</span><span id="pop">生物 0</span><span id="energy">活力 --</span></div></div>
-<div id="message">視界の外へ。音を立てるな。</div>
+<div id="message">視界の外へ。音を立てるな。</div><div id="life-panel">個体：未確認<br>状態：探索<br>環境：薄明</div><button id="pause-game">Ⅱ</button><div id="pause-screen"><div class="pause-card"><h2>FIELD PAUSED</h2><p>生態系の時間を停止中</p><button id="resume-game" class="primary">観測に戻る</button></div></div>
 <button id="settings-open">設定</button>
 <div id="joystick" aria-label="移動スティック"><div id="stick"></div></div>
 <div id="actions"></div>
@@ -47,7 +47,7 @@ button.primary{background:#393b30;border-color:#8d886e}
 "use strict";
 const $=id=>document.getElementById(id),canvas=$("world"),ctx=canvas.getContext("2d"),wrap=$("world-wrap");
 const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-let W=900,H=520,dpr=1,last=0,time=0,paused=false,player=null,creatures=[],plants=[],rocks=[],cover=[],worldSeed=0;
+let W=900,H=520,dpr=1,last=0,time=0,paused=false,player=null,creatures=[],plants=[],rocks=[],cover=[],worldSeed=0,respawnTimer=0,births=0,deaths=0;
 const defaults={
  joystick:{x:7,y:9,size:1,alpha:.72},
  hide:{x:73,y:27,size:1,alpha:.88},
@@ -78,7 +78,7 @@ function makeTraits(type){
  if(type==="crawler"){t.curiosity=rand(.35,.98);t.activity=rand(.1,.72);t.sociability=rand(.02,.65)}
  return t
 }
-function makeCreature(type){const scale=rand(.72,1.42);return {id:Math.random().toString(36).slice(2,7),type,x:rand(25,W-25),y:rand(25,H-25),r:(type==="hunter"?14:type==="crawler"?5.5:8)*scale,scale,variant:Math.floor(rand(0,4)),feelers:Math.floor(rand(2,7)),dir:rand(0,Math.PI*2),energy:rand(.55,1),age:0,state:"探索",alert:0,target:null,think:rand(.2,1.2),cool:0,traits:makeTraits(type),memory:{threat:0,lastThreat:null,lastFood:null}}}
+function makeCreature(type){const scale=rand(.72,1.42);return {id:Math.random().toString(36).slice(2,7),type,x:rand(25,W-25),y:rand(25,H-25),r:(type==="hunter"?14:type==="crawler"?5.5:8)*scale,scale,variant:Math.floor(rand(0,4)),feelers:Math.floor(rand(2,7)),dir:rand(0,Math.PI*2),energy:rand(.55,1),age:0,state:"探索",alert:0,target:null,think:rand(.2,1.2),cool:0,repro:rand(18,42),traits:makeTraits(type),memory:{threat:0,lastThreat:null,lastFood:null}}}
 function blocked(x,y,r){return rocks.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+r+2)}
 function inCover(c){return cover.some(o=>Math.hypot(o.x-c.x,o.y-c.y)<o.r*.78)}
 function lineBlocked(a,b){for(const o of [...rocks,...cover]){const vx=b.x-a.x,vy=b.y-a.y,t=clamp(((o.x-a.x)*vx+(o.y-a.y)*vy)/(vx*vx+vy*vy||1),0,1);if(Math.hypot(a.x+vx*t-o.x,a.y+vy*t-o.y)<o.r*.83)return true}return false}
@@ -87,8 +87,10 @@ function choosePrey(h){let best=null,score=Infinity;for(const c of creatures){if
 function move(c,angle,speed,dt){c.dir=angle;const nx=c.x+Math.cos(angle)*speed*dt,ny=c.y+Math.sin(angle)*speed*dt;if(!blocked(nx,c.y,c.r))c.x=clamp(nx,c.r,W-c.r);if(!blocked(c.x,ny,c.r))c.y=clamp(ny,c.r,H-c.r)}
 function step(dt){
  time+=dt;
- for(const p of plants)p.energy=Math.min(1,p.energy+dt*.006);
- for(const c of creatures){if(!c.alive)continue;c.age+=dt;c.cool=Math.max(0,c.cool-dt);c.energy-=dt*(c.type==="hunter"?.0028:.0018);
+ for(const p of plants)p.energy=Math.min(1,p.energy+dt*.009);
+ if(plants.length<155&&Math.random()<dt*.12)plants.push({x:rand(12,W-12),y:rand(12,H-12),r:rand(2,5),energy:.45});
+ for(const c of creatures){if(!c.alive)continue;c.age+=dt;c.cool=Math.max(0,c.cool-dt);c.repro-=dt;c.energy-=dt*(c.type==="hunter"?.0028:c.type==="crawler"?.0011:.0018);
+  const lifespan=c.type==="hunter"?520:c.type==="crawler"?360:440;if(c.age>lifespan){c.alive=false;deaths++;continue}
   if(c.energy<=0){c.alive=false;if(c===player){player.alive=false;$("message").textContent="この個体は生涯を終えた。世界はそのまま続いていく。"}continue}
   if(c.type==="hunter"){
    const prey=choosePrey(c),sees=prey&&visible(c,prey);
@@ -122,6 +124,9 @@ function step(dt){
   }
  }
  creatures=creatures.filter(c=>c.alive);
+ // Reproduction blends parental traits and introduces small mutations.
+ if(creatures.length<72){for(const c of creatures){if(c===player||c.repro>0||c.energy<.78||c.age<28)continue;const mate=creatures.find(o=>o!==c&&o!==player&&o.type===c.type&&o.repro<=0&&o.energy>.78&&o.age>28&&dist(c,o)<24);if(!mate)continue;const child=makeCreature(c.type);child.x=clamp((c.x+mate.x)/2+rand(-12,12),child.r,W-child.r);child.y=clamp((c.y+mate.y)/2+rand(-12,12),child.r,H-child.r);for(const key of Object.keys(c.traits))child.traits[key]=clamp((c.traits[key]+mate.traits[key])/2+rand(-.09,.09),.02,.98);child.energy=.72;child.age=0;child.repro=rand(30,55);c.energy-=.18;mate.energy-=.18;c.repro=mate.repro=rand(35,65);creatures.push(child);births++;break}}
+ if(!player.alive){respawnTimer+=dt;if(respawnTimer>3){const next=makeCreature("grazer");next.id="you";next.x=rand(W*.15,W*.85);next.y=rand(H*.15,H*.85);next.energy=.85;next.stamina=1;next.alive=true;next.hidden=false;player=next;creatures.push(player);respawnTimer=0;$("message").textContent="新しい個体として生態域へ戻った。世界は続いている。"}}
  if(player.alive){player.hidden=inCover(player);if(stick.pointer!==null&&Math.hypot(stick.x,stick.y)>.12){const a=Math.atan2(stick.y,stick.x);player.dir=a;move(player,a,90*Math.hypot(stick.x,stick.y),dt);player.hidden=inCover(player)}player.energy=Math.max(0,player.energy-dt*(player.hidden?.0012:.002));player.stamina=Math.min(1,player.stamina+dt*.12)}
 }
 function draw(){
@@ -142,9 +147,11 @@ function draw(){
  }else{
  ctx.fillStyle=c===player?"#8c8870":"#666e5b";ctx.beginPath();ctx.moveTo(13,0);ctx.bezierCurveTo(8,-5,5,-10,-1,-7);ctx.lineTo(-5,-11);ctx.lineTo(-10,-6);ctx.lineTo(-15,-5);ctx.lineTo(-12,1);ctx.lineTo(-14,5);ctx.lineTo(-6,8);ctx.lineTo(1,6);ctx.lineTo(8,9);ctx.lineTo(11,3);ctx.closePath();ctx.fill();ctx.strokeStyle="#aaa184";ctx.lineWidth=.8;ctx.stroke();ctx.strokeStyle="#9a987a";ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(-5,-5);ctx.quadraticCurveTo(-10,-14,-15,-12);ctx.moveTo(1,-7);ctx.quadraticCurveTo(5,-15,10,-13);ctx.moveTo(-6,5);ctx.lineTo(-12,11);ctx.moveTo(3,6);ctx.lineTo(8,12);for(let k=0;k<(c.feelers||4);k++){const a=-1.5+k*.52;ctx.beginPath();ctx.moveTo(6,-2);ctx.quadraticCurveTo(13*Math.cos(a),13*Math.sin(a),18*Math.cos(a),18*Math.sin(a));ctx.stroke()}ctx.stroke();ctx.fillStyle="#252820";ctx.beginPath();ctx.ellipse(7,-1,2.6,1.3,-.3,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#4b4d3d";ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(-15,2);ctx.stroke();
  }ctx.restore();if(c===player){ctx.strokeStyle="#c3b99588";ctx.lineWidth=1;ctx.setLineDash([2,5]);ctx.beginPath();ctx.arc(c.x,c.y,19,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);if(c.hidden){ctx.fillStyle="#b8b09a";ctx.font="9px sans-serif";ctx.fillText("遮蔽",c.x-10,c.y-23)}}}
+ // Circadian lighting shifts through the habitat.
+ const night=(Math.sin(time/180*Math.PI*2-Math.PI/2)+1)/2;ctx.fillStyle="rgba(5,9,18,"+(night*.28)+")";ctx.fillRect(0,0,W,H);
  // light atmospheric vignette
  const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.08,W/2,H/2,Math.max(W,H)*.72);v.addColorStop(0,"rgba(0,0,0,.02)");v.addColorStop(.55,"rgba(0,0,0,.28)");v.addColorStop(1,"rgba(0,0,0,.78)");ctx.fillStyle=v;ctx.fillRect(0,0,W,H);ctx.fillStyle="#b1a47b55";for(let i=0;i<26;i++){const x=(i*97+time*3)%W,y=(i*53-time*2+H*2)%H;ctx.beginPath();ctx.arc(x,y,i%4===0?1.5:.7,0,Math.PI*2);ctx.fill()}
- $("clock").textContent=String(Math.floor(time/60)).padStart(2,"0")+":"+String(Math.floor(time%60)).padStart(2,"0");$("pop").textContent="生物 "+creatures.length;$("energy").textContent="活力 "+Math.round(player.energy*100)+"%";
+ $("clock").textContent=String(Math.floor(time/60)).padStart(2,"0")+":"+String(Math.floor(time%60)).padStart(2,"0");$("pop").textContent="生物 "+creatures.length;$("energy").textContent="活力 "+Math.round(player.energy*100)+"%";const phase=(time%180)/180,phaseName=phase<.22?"夜明け":phase<.5?"昼":phase<.72?"夕暮れ":"夜";$("life-panel").innerHTML="個体：地表採餌種 / "+Math.floor(player.age)+"秒<br>状態："+player.state+"<br>誕生 "+births+" / 死亡 "+deaths+"<br>環境："+phaseName;
 }
 function action(name){if(!player?.alive)return;if(name==="hide"){player.hidden=!player.hidden&&inCover(player);$("message").textContent=player.hidden?"身を低くしている":"移動を再開";}if(name==="dash"&&player.stamina>.25){const a=Math.atan2(stick.y,stick.x);const dir=Math.hypot(stick.x,stick.y)>.2?a:player.dir;move(player,dir,145,.24);player.stamina-=.25;$("message").textContent="短く駆け抜けた";}if(name==="eat"){const p=plants.find(p=>dist(player,p)<23&&p.energy>.2);if(p){player.energy=Math.min(1.3,player.energy+.16);p.energy=.05;$("message").textContent="地表の栄養を摂取した"}else $("message").textContent="近くに食べられる植物がない"}}
 function buildActions(){const defs=[["hide","隠れる"],["dash","回避"],["eat","採餌"]];$("actions").innerHTML=defs.map(([id,label])=>'<button class="action" data-action="'+id+'">'+label+'</button>').join("");for(const b of document.querySelectorAll(".action")){b.addEventListener("pointerdown",e=>{if(editMode){e.preventDefault();startDrag(e,b);return}e.preventDefault();b.classList.add("active");action(b.dataset.action)});for(const ev of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>b.classList.remove("active"))}applyLayout()}
@@ -155,6 +162,8 @@ function toggleEdit(on){editMode=on;$("layout-edit").classList.toggle("show",on)
 function startDrag(e,el){dragging=el;try{el.setPointerCapture(e.pointerId)}catch(_){}}
 function dragMove(e){if(!dragging)return;const r=wrap.getBoundingClientRect(),portrait=matchMedia("(orientation: portrait) and (max-width: 900px)").matches,px=portrait?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width,py=portrait?(r.right-e.clientX)/r.width:(e.clientY-r.top)/r.height,x=clamp(px*100,5,95),y=clamp(100-py*100,5,95);const id=dragging.id==="joystick"?"joystick":dragging.dataset.action;layout[id].x=x;layout[id].y=y;applyLayout()}
 function dragEnd(){dragging=null;saveLayout()}
+function setPaused(v){paused=v;$("pause-screen").classList.toggle("open",v);$("pause-game").textContent=v?"▶":"Ⅱ";stick.x=0;stick.y=0;stick.pointer=null}
+$("pause-game").addEventListener("click",()=>setPaused(!paused));$("resume-game").addEventListener("click",()=>setPaused(false));
 $("settings-open").addEventListener("click",openSettings);$("close-settings").addEventListener("click",closeSettings);$("edit-layout").addEventListener("click",()=>toggleEdit(!editMode));$("reset-layout").addEventListener("click",()=>{layout=JSON.parse(JSON.stringify(defaults));saveLayout();createSettings();applyLayout()});
 for(const el of [$("joystick"),...document.querySelectorAll(".action")]){el.addEventListener("pointerdown",e=>{if(editMode){e.preventDefault();startDrag(e,el)}});el.addEventListener("pointermove",e=>{if(editMode&&dragging===el)dragMove(e)});el.addEventListener("pointerup",()=>{if(editMode)dragEnd()});el.addEventListener("pointercancel",dragEnd)}
 $("joystick").addEventListener("pointerdown",e=>{if(editMode)return;stick.pointer=e.pointerId;try{$("joystick").setPointerCapture(e.pointerId)}catch(_){}updateStick(e)});$("joystick").addEventListener("pointermove",e=>{if(stick.pointer===e.pointerId&&!editMode)updateStick(e)});function updateStick(e){const r=$("joystick").getBoundingClientRect(),sx=e.clientX-(r.left+r.width/2),sy=e.clientY-(r.top+r.height/2),portrait=matchMedia("(orientation: portrait) and (max-width: 900px)").matches,dx=portrait?sy:-sx,dy=portrait?-sx:sy,m=Math.min(r.width,r.height)*.34,n=Math.hypot(dx,dy)||1;stick.x=dx/Math.max(m,n);stick.y=dy/Math.max(m,n);$("stick").style.transform="translate("+stick.x*85+"%,"+stick.y*85+"%)"}
