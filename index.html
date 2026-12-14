@@ -85,7 +85,7 @@ function restoreWorld(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)ret
 function saveWorld(){try{lastSavedAt=Date.now();localStorage.setItem(SAVE_KEY,JSON.stringify({version:2,savedAt:lastSavedAt,worldTime,nextId,creatures,plants,species,known:[...known],speciesMeta,history:history.slice(0,80),chunks:[...generatedChunks]}))}catch(e){console.warn('Archive save failed',e)}}
 restoreWorld();
 for(const [k,d] of Object.entries(species)){d.geneticAnchor??={speed:1,size:1,sense:1,aggression:.5,metabolism:1,tempAdapt:0,wetAdapt:0,fear:.5,curiosity:.5,sociability:.5,territoriality:.5};for(const trait of ['fear','curiosity','sociability','territoriality'])d.geneticAnchor[trait]??=.5;}
-for(const o of creatures){o.generation??=0;o.parents??=[];o.condition??=.82;o.fitness??=.5;o.stress??=0;}
+for(const o of creatures){o.generation??=0;o.parents??=[];o.condition??=.82;o.fitness??=.5;o.stress??=0;o.traits??={};for(const k of GENE_KEYS){if(o.traits[k]===undefined)o.traits[k]=['fear','curiosity','sociability','territoriality'].includes(k)?rand(.2,.8):k==='tempAdapt'||k==='wetAdapt'?rand(-.2,.2):1;}}
 let saveClock=0;
 function toast(t){const el=document.getElementById('notice');el.textContent=t;el.style.opacity=1;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.style.opacity=0,2200)}
 function record(event){history.unshift({time:Math.floor(worldTime),event});if(history.length>80)history.length=80}
