@@ -181,7 +181,7 @@ function simulateTick(dt=1,offline=false){
     tr.flexibility=clamp(tr.flexibility+(Math.random()-.5)*.00005,0,1);
     state.divergence[sp.id]=(state.divergence[sp.id]||0)+Math.min(1,Math.abs(envMoist-oldM)+Math.abs(envTemp-oldT)/35)*.00018;
     const drift=Math.abs(tr.moisture-base[sp.id].moisture)+Math.abs(tr.temperature-base[sp.id].temperature)/35;
-    if(!offlineFlag&&drift>=.015){
+    if(drift>=.015){
      historyEvent(sp.name+'に環境適応が確認された','世代を越えた選択の蓄積により、平均的な適応特性が変化した。湿度適応 '+Math.round(tr.moisture*100)+'%・温度適応 '+Math.round(tr.temperature)+'℃。','evolution');
      base[sp.id]={...tr};
     }
@@ -191,7 +191,7 @@ function simulateTick(dt=1,offline=false){
     historyEvent(sp.name+'が絶滅','最後の個体が失われ、この世界から種族が姿を消した。','extinction');
    }
   }
-  if(!offlineFlag&&state.day%30===0){
+  if(state.day%30===0){
    for(const ancestor of [...speciesDefs]){
     const pop=state.populations[ancestor.id]||0;
     if(pop>120&&(state.divergence[ancestor.id]||0)>1.2&&Math.random()<.08){
