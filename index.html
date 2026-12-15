@@ -58,6 +58,20 @@ if(!state.regionData){
     speciesDefs.forEach((s,i)=>{state.regionData[r.id].populations[s.id]=Math.round((state.populations[s.id]||0)*r.parts[i]);});
   }
 }
+// 旧バージョンで地域データが停止していたセーブは、保存済み総個体数を地域へ再配分して引き継ぐ。
+if(state.regionalModelVersion!==1){
+  for(let i=0;i<speciesDefs.length;i++){
+    const s=speciesDefs[i], total=Math.max(0,Math.round(state.populations[s.id]||0));
+    const weights=regions.map(r=>r.parts[i]), weightTotal=weights.reduce((a,b)=>a+b,0);
+    let assigned=0;
+    regions.forEach((r,index)=>{
+      const count=index===regions.length-1?total-assigned:Math.floor(total*weights[index]/weightTotal);
+      state.regionData[r.id].populations[s.id]=count;
+      assigned+=count;
+    });
+  }
+  state.regionalModelVersion=1;
+}
 function syncRegionalTotals(){
   for(const s of speciesDefs) state.populations[s.id]=regions.reduce((sum,r)=>sum+(state.regionData[r.id].populations[s.id]||0),0);
 }
