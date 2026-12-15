@@ -62,6 +62,8 @@ const plantKindDefs={
  root:[{latin:'Radicomyces profundus',name:'深根菌糸型',trait:'深く伸びる菌糸で土壌深部の水分と養分を取り込む。',habitat:'森林土壌・洞窟縁'},{latin:'Radicomyces cavernus',name:'洞窟縁共生型',trait:'暗所に菌糸網を広げ、根や枯死有機物と共生する。',habitat:'菌糸森林・洞窟入口'}]
 };
 
+state.extraSpeciesDefs=state.extraSpeciesDefs||{};
+for(const sp of state.extraSpeciesDefs){if(!speciesDefs.some(x=>x.id===sp.id))speciesDefs.push(sp);if(!Number.isFinite(state.populations[sp.id]))state.populations[sp.id]=0}
 state.extraAnimalKinds=state.extraAnimalKinds||{};
 state.extraPlantKinds=state.extraPlantKinds||{};
 for(const [id,list] of Object.entries(state.extraAnimalKinds)){kindDefs[id]=kindDefs[id]||[];for(const item of list)if(!kindDefs[id].some(k=>k.latin===item.latin))kindDefs[id].push(item)}
@@ -112,7 +114,7 @@ function createAnimalSpecies(parent){
  const id=parent.id+'_branch_'+state.day;
  if(speciesDefs.some(x=>x.id===id))return false;
  const child={...parent,id,name:names[Math.floor(Math.random()*names.length)]+' '+parent.name,kind:'分岐した新種',rate:parent.rate*.94,life:parent.life*1.03,desc:'共通祖先「'+parent.name+'」から分岐。異なる環境への適応と遺伝的な差異が集団内に定着した。',climate:pick(regions.map(r=>r.name))};
- speciesDefs.push(child);kindDefs[id]=[{latin:'Novus '+names[Math.floor(Math.random()*names.length)].toLowerCase()+'ensis',name:'分岐祖先型',trait:'祖先種から受け継いだ基本形質を持つ。',habitat:child.climate}];
+ speciesDefs.push(child);state.extraSpeciesDefs=state.extraSpeciesDefs||[];state.extraSpeciesDefs.push(child);kindDefs[id]=[{latin:'Novus '+names[Math.floor(Math.random()*names.length)].toLowerCase()+'ensis',name:'分岐祖先型',trait:'祖先種から受け継いだ基本形質を持つ。',habitat:child.climate}];
  state.populations[id]=0;state.traits[id]={...(state.traits[parent.id]||{})};state.traitBaseline=state.traitBaseline||{};state.traitBaseline[id]={...state.traits[id]};state.divergence[id]=0;
  let moved=0;
  for(const r of regions){const d=state.regionData[r.id],old=Math.max(0,Math.floor(d.populations[parent.id]||0)),n=old>=20?Math.max(1,Math.floor(old*.04)):0;if(n){d.populations[parent.id]=old-n;d.populations[id]=n;moved+=n}}
