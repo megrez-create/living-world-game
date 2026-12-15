@@ -1,43 +1,30 @@
 # Living World
 
-2D side-view autonomous ecosystem simulation. The player is an observer, not a controller.
+A lightweight, text-first ecosystem and individual-life simulation. No creature sprites, canvas animation, or direct movement controls are used. The world is presented through population data, species records, individual histories, and consequential choices.
 
-## Current simulation systems
+## Current prototype
 
-- Procedurally generated horizontal world chunks and biome-dependent terrain.
-- Six biomes, seasonal climate, local weather events (drought, cold fronts, rain, heat waves, floods and volcanic ash).
-- Procedural rivers and lakes with groundwater-linked water levels and flow variation.
-- Cave chambers with local microclimates, cave-adapted flora and shelter-seeking behavior.
-- Local geology, soil fertility, drainage, groundwater, plant succession, nutrient cycling, detritus decomposition and a bounded mycelial network that exchanges nutrients with nearby flora.
-- Burrowing/nest construction modifies local soil, drainage and groundwater; habitat changes feed back into local ecological fitness.
-- Regional ecosystem ledgers, observed food-web summaries and a persistent extinction archive.
-- Individual genetics and inheritance: speed, size, senses, metabolism, climate adaptation, personality, limb count/length, armor, appendages, camouflage, jaw strength, toxin, immunity, aquatic adaptation and burrowing.
-- Individual life stages, aging, condition, fitness, natural selection and resource-limited reproduction.
-- Seasonal breeding windows, parental care and seasonal migration.
-- Individual memory, social bonds, group alarms, coordinated group migration and habitat preference.
-- Nests/refuges, shared shelter use, juvenile benefits, mutualistic symbionts, parasites and spore-borne disease pressure.
-- Regional population tracking, geographic isolation and lineage divergence.
-- Procedural creature silhouettes and trait-driven visual details.
-- Field encyclopedia with discovered species, population counts, regional soil/water summaries, food-web links, lineage records and extinction history.
-- Persistent local saves, bounded offline catch-up, and chunk sleeping: distant regions are archived and removed from active arrays, then restored when approached.
-- Sleeping-region catch-up applies a coarse elapsed-time pass to creature age, hunger, condition, energy, approximate feeding and predation, limited reproduction, inherited gene mutation, environment-linked selection pressure and occasional speciation, plant growth, soil/water drift, mycelium and detritus.
-- Regional population summaries include archived individuals, so sleeping populations are not mistaken for extinct species.
+- Seven fictional species with different ecological roles, diets, lifespans, and environmental preferences.
+- Day-based world progression with seasonal temperature and moisture changes.
+- Aggregate population changes influenced by food availability and environmental stress.
+- Basic plant/organic-resource indicators and population summaries.
+- Individual records with age, health, hunger, energy, personality, inherited trait values, and life events.
+- Text-only life experience: select an individual and choose actions such as foraging, hunting (for predator species), hiding/resting, searching for habitat, or approaching others.
+- Choice outcomes depend on current resources and individual traits; choices do not directly move or animate a creature.
+- World chronicle and local browser persistence.
+- Small offline catch-up when reopening the page.
 
 ## Important implementation limits
 
-- The world is procedurally unbounded in the horizontal direction, but the browser still has finite memory and processing capacity.
-- The current flora population is capped at 900, detritus at 1,200 records and the mycelial network at 500 patches. These are performance limits, not unlimited biological populations.
-- Chunk sleeping reduces active memory and update work, but archived regions are not a full continuously running ecosystem. Distant creatures do not perform detailed movement, learning, social behavior or full genetic selection while asleep; they receive a simplified population/ecology catch-up when the region is loaded again.
-- Dormant reproduction, predation, selection and speciation are probabilistic approximations with per-chunk population caps; they are not equivalent to running the full active simulation. Detailed courtship, mate choice, learning, movement and full reproductive isolation are not simulated while asleep.
-- When dormant archives exceed 1,600 records, the system cleans expired or depleted entities from older archives. Archive metadata and platform state are retained, so the number of chunk records itself is not yet strictly capped.
-- Region ledgers are observational summaries, not a full coarse-grained population simulator. A true always-on world still requires a continuously running backend.
-- Rivers, lakes and caves are simplified ecological/visual systems, not full fluid dynamics or navigable multi-level terrain. The mycelial network is also a simplified local nutrient-exchange model, not a biologically complete fungal network.
-- Extinction records are generated from observed species reaching zero living individuals; they do not yet model resurrection or spontaneous reappearance of an extinct lineage.
-- Offline progress is simulated when the page is reopened; browser JavaScript does not continue executing while the app is closed. Catch-up is capped at 24 hours.
-- True always-on simulation, cross-device shared worlds, server-authoritative persistence, and large-scale background processing require a continuously running backend. This repository's static browser build does not provide that.
-- Ecosystem, disease, symbiosis, hydrology and speciation rules are simplified simulation models, not full biological or geological models.
-- Creature rendering is procedural canvas art. It is not yet a complete library of unique hand-drawn sprite animations.
+- This is an early playable prototype, not yet the full ecosystem design previously envisioned.
+- The species population model is aggregate and simplified. It does not simulate every animal's detailed movement, interactions, learning, reproduction, or genetics.
+- Individual records are a limited set of tracked example lives. They are not yet a complete census of every organism represented by aggregate populations.
+- Trait values and personality are currently generated for tracked individuals; inheritance between parents and offspring is not yet implemented.
+- The life-choice system is text-based and uses simplified probabilistic outcomes. It is not a detailed biological model.
+- The world advances while the page is open and performs a capped, simplified catch-up when reopened. A static GitHub Pages site cannot run a true always-on server simulation while the browser is closed.
+- Saves are stored in the current browser's local storage and are not synchronized across devices. Clearing browser data can erase them.
+- This prototype uses a new save key and does not import or overwrite the older canvas game's saved world.
 
 ## Running
 
-Open the deployed static web page in a modern browser. The simulation uses browser canvas and local storage. No account or paid AI service is required.
+Open the deployed GitHub Pages site in a modern browser. No account or paid AI service is required.
