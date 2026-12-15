@@ -145,6 +145,7 @@ function simulateTick(dt=1,offline=false){
    const died=Math.min(n,Math.floor(acc.death));
    acc.birth-=born;
    acc.death-=died;
+   if(n-died===0)acc.death=0;
    p[s.id]=Math.max(0,n-died+born);
   
   }
