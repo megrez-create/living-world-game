@@ -46,6 +46,7 @@ delete state.individuals; delete state.selectedId; delete state.lifeMode; delete
 state.logs=state.logs||[];state.populationHistory=state.populationHistory||[];
 const regions=[{id:'north',name:'北方針葉樹林',type:'森林',x:35,y:30,w:185,h:105,moist:.8,flora:90,parts:[.3,.08,.13,.17,.18,.08,.06]},{id:'rock',name:'灰岩高地',type:'岩山',x:275,y:25,w:165,h:115,moist:.35,flora:34,parts:[.12,.36,.25,.08,.08,.08,.03]},{id:'plain',name:'中央草原',type:'草原',x:240,y:175,w:205,h:110,moist:.54,flora:105,parts:[.24,.34,.12,.04,.16,.06,.04]},{id:'marsh',name:'東部大湿地',type:'湿地',x:475,y:145,w:175,h:130,moist:.95,flora:118,parts:[.13,.06,.1,.23,.13,.19,.16]},{id:'south',name:'南方菌糸森林',type:'森林',x:55,y:315,w:205,h:115,moist:.88,flora:130,parts:[.28,.08,.1,.24,.17,.07,.06]},{id:'cave',name:'黒底洞窟帯',type:'洞窟',x:330,y:325,w:180,h:95,moist:.68,flora:28,parts:[.1,.04,.25,.38,.12,.08,.03]}];
 function log(title,detail,type='ecology',region='世界全域'){state.history.unshift({day:state.day,title,detail});state.history=state.history.slice(0,100);state.logs.unshift({day:state.day,title,detail,type,region});state.logs=state.logs.slice(0,240)}
+function streamLog(title,type,region){state.logs.unshift({day:state.day,title,detail:'',type,region});state.logs=state.logs.slice(0,240)}
 function recordPop(){state.populationHistory.push({day:state.day,...state.populations});if(state.populationHistory.length>180)state.populationHistory.shift()}
 function weatherLog(){const r=regions[Math.floor(Math.random()*regions.length)];if(state.moisture>.82)log('局地豪雨','「'+r.name+'」で激しい雨。地表の水位が上昇。','weather',r.name);else if(state.moisture<.3)log('局地干ばつ','「'+r.name+'」で降水不足。植物・菌類資源に負荷。','weather',r.name);else if(state.temperature<1)log('寒波','「'+r.name+'」に寒気が流入。','weather',r.name);else if(state.temperature>31)log('熱波','「'+r.name+'」で高温が続いている。','weather',r.name);if(r.type==='湿地'&&state.moisture>.82)log('河川の氾濫','「'+r.name+'」の支流が増水し低地が冠水。','weather',r.name)}
 
@@ -137,7 +138,7 @@ if(!offline){
  if(candidates.length)chosen.push(pick(candidates));
  if(lifeEvents.length)chosen.push(pick(lifeEvents));
  if(!chosen.length)chosen.push({type:'ecology',text:'生き物たちがそれぞれの場所で活動を続けている。'});
- chosen.forEach(e=>log(e.text,'',e.type,region.name));
+ chosen.forEach(e=>streamLog(e.text,e.type,region.name));
 }
 if(state.day%5===0)recordPop();
 if(state.day%7===0)save()}
@@ -169,6 +170,6 @@ function renderAll(){renderActive()}
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
 document.getElementById('advanceBtn').onclick=()=>{stepDay();renderAll()};document.getElementById('trendSpecies').addEventListener('change',renderTrends);
 catchup();if(!state.populationHistory.length)recordPop();log('ワールド記録を開始','文字ベースの生態系シミュレーションを開始した。');renderAll();save();
-setInterval(()=>{for(let i=0;i<3;i++)stepDay();renderAll();save()},30000);
+setInterval(()=>{stepDay();renderAll()},5000);
 })();
 </script></body></html>
