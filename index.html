@@ -61,6 +61,12 @@ const plantKindDefs={
  thorn:[{latin:'Acanthocarpa xerica',name:'乾燥岩棚型',trait:'小さな葉と深い根で水分の損失を抑える。',habitat:'乾燥した岩棚・高地'},{latin:'Acanthocarpa defensiva',name:'防御棘型',trait:'密な棘で大型の草食生物による採食を受けにくい。',habitat:'草原縁・岩山斜面'}],
  root:[{latin:'Radicomyces profundus',name:'深根菌糸型',trait:'深く伸びる菌糸で土壌深部の水分と養分を取り込む。',habitat:'森林土壌・洞窟縁'},{latin:'Radicomyces cavernus',name:'洞窟縁共生型',trait:'暗所に菌糸網を広げ、根や枯死有機物と共生する。',habitat:'菌糸森林・洞窟入口'}]
 };
+
+state.extraAnimalKinds=state.extraAnimalKinds||{};
+state.extraPlantKinds=state.extraPlantKinds||{};
+for(const [id,list] of Object.entries(state.extraAnimalKinds)){kindDefs[id]=kindDefs[id]||[];for(const item of list)if(!kindDefs[id].some(k=>k.latin===item.latin))kindDefs[id].push(item)}
+for(const [id,list] of Object.entries(state.extraPlantKinds)){plantKindDefs[id]=plantKindDefs[id]||[];for(const item of list)if(!plantKindDefs[id].some(k=>k.latin===item.latin))plantKindDefs[id].push(item)}
+
 const names=['アウ','ネム','キリ','ソラ','ムグ','ラウ','セト','ニア','ヴァ','ロク','ミナ','エル','トワ','グル','シア','オル'];
 const pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fmt=n=>Math.round(n).toLocaleString('ja-JP');
 // 期待値を整数イベント数へ変換。個体ごとの試行ループを避けてモバイル負荷を抑える。
@@ -70,7 +76,7 @@ let state;try{state=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){stat
 if(!state.populations)state=fresh();
 for(const [id,n] of [['filterer',24],['glider',18],['burrower',32]])if(!Number.isFinite(state.populations[id]))state.populations[id]=n;
 delete state.individuals; delete state.selectedId; delete state.lifeMode; delete state.lifeLog; delete state.nextId;
-state.logs=state.logs||[];if(state.logOrderVersion!==1){state.logs.reverse();state.logOrderVersion=1;}state.populationHistory=state.populationHistory||[];state.logsDirty=false;state.predationSinceReport=state.predationSinceReport||0;state.history=(state.history||[]).filter(e=>e.kind==='evolution'||e.kind==='speciation'||e.kind==='extinction');state.traits=state.traits||{};state.divergence=state.divergence||{};state.logTotal=state.logTotal||state.logs.length;state.clockSeconds=Number.isFinite(state.clockSeconds)?state.clockSeconds:Math.max(0,((state.day||1)-1)*60);state.hourlyLogIndex=Number.isFinite(state.hourlyLogIndex)?state.hourlyLogIndex:Math.floor(state.clockSeconds/2.5);state.lastSimulatedAt=Number.isFinite(state.lastSimulatedAt)?state.lastSimulatedAt:(state.lastSaved||Date.now());state.weather=state.weather||'晴れ';
+state.logs=state.logs||[];if(state.logOrderVersion!==1){state.logs.reverse();state.logOrderVersion=1;}state.populationHistory=state.populationHistory||[];state.logsDirty=false;state.predationSinceReport=state.predationSinceReport||0;state.history=(state.history||[]).filter(e=>e.kind==='evolution'||e.kind==='speciation'||e.kind==='extinction'||e.kind==='variety');state.traits=state.traits||{};state.divergence=state.divergence||{};state.logTotal=state.logTotal||state.logs.length;state.clockSeconds=Number.isFinite(state.clockSeconds)?state.clockSeconds:Math.max(0,((state.day||1)-1)*60);state.hourlyLogIndex=Number.isFinite(state.hourlyLogIndex)?state.hourlyLogIndex:Math.floor(state.clockSeconds/2.5);state.lastSimulatedAt=Number.isFinite(state.lastSimulatedAt)?state.lastSimulatedAt:(state.lastSaved||Date.now());state.weather=state.weather||'晴れ';
 const regions=[{id:"north",name:"北方針葉樹林",type:"森林",x:30,y:25,w:220,h:150,moist:0.8,flora:90,parts:[0.3,0.08,0.13,0.17,0.18,0.08,0.06,0.04,0.03,0.03]},{id:"rock",name:"灰岩高地",type:"岩山",x:275,y:25,w:220,h:150,moist:0.35,flora:34,parts:[0.12,0.36,0.25,0.08,0.08,0.08,0.03,0.02,0.03,0.05]},{id:"plain",name:"中央草原",type:"草原",x:520,y:25,w:220,h:150,moist:0.54,flora:105,parts:[0.24,0.34,0.12,0.04,0.16,0.06,0.04,0.04,0.04,0.06]},{id:"marsh",name:"東部大湿地",type:"湿地",x:765,y:25,w:220,h:150,moist:0.95,flora:118,parts:[0.13,0.06,0.1,0.23,0.13,0.19,0.16,0.18,0.1,0.04]},{id:"south",name:"南方菌糸森林",type:"森林",x:1010,y:25,w:220,h:150,moist:0.88,flora:130,parts:[0.28,0.08,0.1,0.24,0.17,0.07,0.06,0.03,0.04,0.07]},{id:"cave",name:"黒底洞窟帯",type:"洞窟",x:1255,y:25,w:220,h:150,moist:0.68,flora:28,parts:[0.1,0.04,0.25,0.38,0.12,0.08,0.03,0.02,0.03,0.12]},{id:"westwood",name:"霧深い西方樹海",type:"森林",x:30,y:215,w:220,h:150,moist:0.91,flora:122,parts:[0.27,0.06,0.1,0.2,0.18,0.08,0.05,0.03,0.02,0.01]},{id:"redwaste",name:"赤砂荒野",type:"岩山",x:275,y:215,w:220,h:150,moist:0.19,flora:18,parts:[0.05,0.35,0.2,0.04,0.05,0.06,0.03,0.02,0.01,0.01]},{id:"frostplain",name:"白霜原野",type:"草原",x:520,y:215,w:220,h:150,moist:0.42,flora:48,parts:[0.16,0.22,0.12,0.1,0.12,0.1,0.05,0.04,0.03,0.02]},{id:"southdry",name:"南西乾燥林",type:"森林",x:765,y:215,w:220,h:150,moist:0.31,flora:52,parts:[0.16,0.19,0.12,0.08,0.12,0.08,0.06,0.04,0.03,0.02]},{id:"canyon",name:"西部裂谷",type:"岩山",x:1010,y:215,w:220,h:150,moist:0.27,flora:26,parts:[0.08,0.3,0.22,0.07,0.07,0.08,0.04,0.03,0.02,0.02]},{id:"tundra",name:"北東ツンドラ",type:"草原",x:1255,y:215,w:220,h:150,moist:0.38,flora:39,parts:[0.14,0.12,0.1,0.12,0.12,0.1,0.06,0.05,0.04,0.03]},{id:"bluebay",name:"蒼藻湾",type:"湿地",x:30,y:405,w:220,h:150,moist:0.98,flora:140,parts:[0.12,0.04,0.07,0.19,0.1,0.2,0.15,0.08,0.03,0.02]},{id:"floating",name:"浮島湿原",type:"湿地",x:275,y:405,w:220,h:150,moist:0.86,flora:105,parts:[0.14,0.06,0.08,0.18,0.12,0.16,0.12,0.08,0.04,0.02]},{id:"ashland",name:"火山灰台地",type:"岩山",x:520,y:405,w:220,h:150,moist:0.24,flora:31,parts:[0.06,0.26,0.24,0.12,0.08,0.08,0.05,0.04,0.02,0.02]},{id:"crystal",name:"地下水晶洞窟",type:"洞窟",x:765,y:405,w:220,h:150,moist:0.74,flora:22,parts:[0.07,0.03,0.2,0.34,0.12,0.1,0.05,0.04,0.03,0.02]},{id:"deepfungus",name:"菌糸深林",type:"森林",x:1010,y:405,w:220,h:150,moist:0.97,flora:155,parts:[0.24,0.03,0.08,0.22,0.2,0.12,0.06,0.03,0.01,0.01]},{id:"eastcliff",name:"東端断崖",type:"岩山",x:1255,y:405,w:220,h:150,moist:0.46,flora:42,parts:[0.09,0.27,0.2,0.1,0.08,0.08,0.05,0.04,0.03,0.02]},{id:"southeast",name:"南東大草原",type:"草原",x:30,y:595,w:220,h:150,moist:0.49,flora:115,parts:[0.2,0.28,0.13,0.06,0.16,0.07,0.04,0.03,0.02,0.01]},{id:"blackmud",name:"黒泥沼",type:"湿地",x:275,y:595,w:220,h:150,moist:0.99,flora:132,parts:[0.11,0.04,0.06,0.2,0.1,0.2,0.14,0.09,0.04,0.02]},{id:"treeisle",name:"孤立樹島",type:"森林",x:520,y:595,w:220,h:150,moist:0.83,flora:78,parts:[0.25,0.08,0.1,0.16,0.16,0.1,0.06,0.04,0.03,0.02]},{id:"glacier",name:"氷河洞窟",type:"洞窟",x:765,y:595,w:220,h:150,moist:0.58,flora:19,parts:[0.05,0.08,0.24,0.3,0.08,0.12,0.05,0.04,0.02,0.02]},{id:"ancientlake",name:"古代湖沼",type:"湿地",x:1010,y:595,w:220,h:150,moist:0.9,flora:126,parts:[0.15,0.05,0.07,0.18,0.11,0.18,0.13,0.08,0.03,0.02]},{id:"highmoor",name:"高層雲霧湿原",type:"湿地",x:1255,y:595,w:220,h:150,moist:0.93,flora:116,parts:[0.16,0.05,0.08,0.17,0.14,0.16,0.12,0.07,0.03,0.02]}];
 const expandedRegionSpecs=[
 ["mistfen","西霧の大湿原","湿地",.94,126],["amberwood","琥珀樹林","森林",.76,108],["sunscar","陽灼けの台地","岩山",.22,24],["windsteppe","風渡る長草原","草原",.46,92],["moonlake","月影湖","湿地",.97,138],["rootmaze","根脈迷宮林","森林",.9,146],
@@ -82,6 +88,39 @@ const regionPartsByType={"森林":[.26,.08,.11,.17,.17,.08,.05,.03,.03,.02],"草
 expandedRegionSpecs.forEach((v,i)=>regions.push({id:v[0],name:v[1],type:v[2],x:30+(i%6)*245,y:785+Math.floor(i/6)*190,w:220,h:150,moist:v[3],flora:v[4],parts:regionPartsByType[v[2]].slice()}));
 const regionNeighbors=Object.fromEntries(regions.map(r=>[r.id,regions.filter(o=>o.id!==r.id&&Math.abs(r.x-o.x)+Math.abs(r.y-o.y)<=245)]));
 function historyEvent(title,detail,kind='evolution'){state.history.unshift({day:state.day,title,detail,kind});state.history=state.history.slice(0,200);if(!offlineFlag)streamLog(title,kind==='extinction'?'ecology':'evolution','世界全域',detail)}
+function createAnimalVariety(parent){
+ const list=kindDefs[parent.id]||(kindDefs[parent.id]=[]);
+ if(list.length>=8)return false;
+ const tr=state.traits[parent.id]||{moisture:.6,temperature:18,defense:.5,flexibility:.5};
+ const moist=clamp(tr.moisture+(Math.random()-.5)*.28,0,1),temp=clamp(tr.temperature+(Math.random()-.5)*12,-5,40);
+ const suffix=pick(['湿地適応型','乾燥耐性型','夜行型','高地適応型','森林隠蔽型','水辺採餌型','低温耐性型','高温耐性型']);
+ const item={latin:'Forma '+names[Math.floor(Math.random()*names.length)].toLowerCase()+'ensis',name:suffix,trait:'世代を越えた環境選択により、湿度 '+Math.round(moist*100)+'%・温度 '+Math.round(temp)+'℃の環境への適応傾向が強まった。',habitat:pick(regions.filter(r=>Math.abs(r.moist-moist)<.28).map(r=>r.name).concat([parent.climate]))};
+ list.push(item);state.extraAnimalKinds[parent.id]=list.slice(2);
+ historyEvent('新しい種類「'+item.name+'」が出現','「'+parent.name+'」の集団内で形態・環境適応の差が定着した。新しい特徴：'+item.trait,'variety');
+ return true;
+}
+function createPlantVariety(parent){
+ const list=plantKindDefs[parent.id]||(plantKindDefs[parent.id]=[]);
+ if(list.length>=8)return false;
+ const suffix=pick(['乾燥耐性型','湿地群落型','深根型','胞子拡散型','低温耐性型','日陰適応型','岩肌定着型','高温耐性型']);
+ const item={latin:'Forma '+names[Math.floor(Math.random()*names.length)].toLowerCase()+'flora',name:suffix,trait:'長期的な環境差と繁殖の偏りにより、この生育環境に適した形質が集団内に定着した。',habitat:pick(regions.filter(r=>Math.abs(r.moist-parent.moist)<.3).map(r=>r.name).concat([parent.habitat]))};
+ list.push(item);state.extraPlantKinds[parent.id]=list.slice(2);
+ historyEvent('植物の新しい種類「'+item.name+'」が出現','「'+parent.name+'」の集団で生育環境に応じた特徴が定着した。'+item.trait,'variety');
+ return true;
+}
+function createAnimalSpecies(parent){
+ const id=parent.id+'_branch_'+state.day;
+ if(speciesDefs.some(x=>x.id===id))return false;
+ const child={...parent,id,name:names[Math.floor(Math.random()*names.length)]+' '+parent.name,kind:'分岐した新種',rate:parent.rate*.94,life:parent.life*1.03,desc:'共通祖先「'+parent.name+'」から分岐。異なる環境への適応と遺伝的な差異が集団内に定着した。',climate:pick(regions.map(r=>r.name))};
+ speciesDefs.push(child);kindDefs[id]=[{latin:'Novus '+names[Math.floor(Math.random()*names.length)].toLowerCase()+'ensis',name:'分岐祖先型',trait:'祖先種から受け継いだ基本形質を持つ。',habitat:child.climate}];
+ state.populations[id]=0;state.traits[id]={...(state.traits[parent.id]||{})};state.traitBaseline=state.traitBaseline||{};state.traitBaseline[id]={...state.traits[id]};state.divergence[id]=0;
+ let moved=0;
+ for(const r of regions){const d=state.regionData[r.id],old=Math.max(0,Math.floor(d.populations[parent.id]||0)),n=old>=20?Math.max(1,Math.floor(old*.04)):0;if(n){d.populations[parent.id]=old-n;d.populations[id]=n;moved+=n}}
+ if(!moved){speciesDefs.pop();delete kindDefs[id];delete state.populations[id];return false}
+ state.everPopulated=state.everPopulated||{};state.everPopulated[id]=true;syncRegionalTotals();
+ historyEvent('新種族「'+child.name+'」が誕生','「'+parent.name+'」から分岐した集団が独立した種族として定着した。分岐個体数：'+fmt(moved)+'。','speciation');
+ return true;
+}
 function streamLog(title,type='ecology',region='世界全域',detail=''){state.logs.push({day:state.day,clockSeconds:state.clockSeconds,title,detail,type,region});state.logTotal=(state.logTotal||0)+1;state.logsDirty=true;if(state.logs.length>520)state.logs.splice(0,state.logs.length-500)}
 function reportDailyWorld(previous){
  const changes=speciesDefs.map(sp=>({name:sp.name,before:Math.max(0,Math.round(previous?.[sp.id]||0)),now:Math.max(0,Math.round(state.populations[sp.id]||0))})).map(x=>({...x,delta:x.now-x.before})).filter(x=>Math.abs(x.delta)>=2&&Math.abs(x.delta)>=Math.max(2,x.before*.025)).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)).slice(0,4);
@@ -249,20 +288,15 @@ function simulateTick(dt=1,offline=false){
    }
   }
   if(state.day%30===0){
-   for(const ancestor of [...speciesDefs]){
-    const pop=state.populations[ancestor.id]||0;
-    if(pop>120&&(state.divergence[ancestor.id]||0)>1.2&&Math.random()<.08){
-     const id=ancestor.id+'_branch_'+state.day;
-     const child={...ancestor,id,name:names[Math.floor(Math.random()*names.length)]+' '+ancestor.name,kind:'分岐した新種',rate:ancestor.rate*.96,life:ancestor.life*1.02,desc:'共通祖先「'+ancestor.name+'」から分岐。長期的な環境適応と遺伝的な差異が蓄積した。',climate:'祖先種の生息域から分岐'};
-     speciesDefs.push(child);state.populations[id]=0;state.traits[id]={...state.traits[ancestor.id]};state.traitBaseline=state.traitBaseline||{};state.traitBaseline[id]={...state.traits[id]};state.divergence[id]=0;state.everPopulated=state.everPopulated||{};state.everPopulated[id]=true;
-     let moved=0;
-     for(const r of regions){
-      const old=Math.max(0,Math.floor(r.populations[ancestor.id]||0)),n=Math.min(old,Math.max(0,Math.floor(old*.03)));
-      r.populations[ancestor.id]=old-n;r.populations[id]=n;moved+=n;r.parts.push(.03);
-     }
-     if(moved>0){syncRegionalTotals();historyEvent('新種「'+child.name+'」が誕生','「'+ancestor.name+'」の一部集団が長期的な遺伝的分化を経て独立した。分岐個体数：'+fmt(moved)+'。','speciation');}
-     break;
-    }
+   // 毎月、十分な個体数を保つ動植物の集団から新しい種類が定着する可能性を判定。
+   const animalCandidates=speciesDefs.filter(sp=>(state.populations[sp.id]||0)>55&&(kindDefs[sp.id]||[]).length<8);
+   const plantCandidates=plantDefs.filter(pl=>regions.reduce((sum,r)=>sum+(state.regionData[r.id].plants[pl.id]||0),0)>250&&(plantKindDefs[pl.id]||[]).length<8);
+   if(animalCandidates.length&&Math.random()<.48)createAnimalVariety(pick(animalCandidates));
+   else if(plantCandidates.length&&Math.random()<.62)createPlantVariety(pick(plantCandidates));
+   // 長期にわたって形質差が蓄積した大きな動物集団は、独立した種族へ分岐しうる。
+   if(state.day%180===0){
+    const candidates=speciesDefs.filter(sp=>!sp.id.includes('_branch_')&&(state.populations[sp.id]||0)>220&&(state.divergence[sp.id]||0)>.018);
+    if(candidates.length&&Math.random()<.55)createAnimalSpecies(candidates.sort((a,b)=>(state.divergence[b.id]||0)-(state.divergence[a.id]||0))[0]);
    }
   }
  }
