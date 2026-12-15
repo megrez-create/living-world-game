@@ -123,7 +123,7 @@ for(const sp of speciesDefs){
 }
 state.dailySnapshot=state.dailySnapshot||{...state.populations};
 function syncRegionalTotals(){for(const s of speciesDefs)state.populations[s.id]=regions.reduce((sum,r)=>sum+Math.max(0,Math.floor(state.regionData[r.id].populations[s.id]||0)),0)}
-function clockLabel(){const sec=((state.clockSeconds%60)+60)%60,totalMinutes=Math.floor(sec*24),hours=Math.floor(totalMinutes/60),minutes=totalMinutes%60;return String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')}
+function clockLabel(){const sec=((state.clockSeconds%60)+60)%60,totalSeconds=Math.floor(sec*24*60),hours=Math.floor(totalSeconds/3600),minutes=Math.floor(totalSeconds/60)%60,seconds=totalSeconds%60;return String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0')}
 function clockAt(sec){const daySeconds=((sec%60)+60)%60,totalMinutes=Math.floor(daySeconds*24),hours=Math.floor(totalMinutes/60),minutes=totalMinutes%60;return String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')}
 function dayPhase(){const h=(state.clockSeconds%60)*.4;return h<5?'夜明け前':h<7?'朝':h<11?'午前':h<13?'正午':h<17?'午後':h<19?'夕暮れ':'夜'}
 let offlineFlag=false;
@@ -141,7 +141,7 @@ function updateWeather(dt){
  if(!offlineFlag&&old!==state.weather)streamLog('天候が「'+state.weather+'」に変化した。','weather','世界全域');
 }
 function simulateTick(dt=1,offline=false){
- offlineFlag=offline;const beforeDay=state.day,oldHour=Math.floor(state.clockSeconds/2.5);
+ offlineFlag=offline;const beforeDay=state.day,oldTwoHour=Math.floor(state.clockSeconds/5);
  state.clockSeconds+=dt;state.day=1+Math.floor(state.clockSeconds/60);state.season=Math.floor((state.day%360)/90);
  updateWeather(dt);const dayFraction=dt/60;
  const total=Object.values(state.populations).reduce((a,b)=>a+b,0);
@@ -236,12 +236,12 @@ function simulateTick(dt=1,offline=false){
   }
  }
  if(state.day!==beforeDay){if(!offlineFlag)reportDailyWorld(state.dailySnapshot||{});state.dailySnapshot={...state.populations};state.predationSinceReport=0;recordPop();}
- const newHour=Math.floor(state.clockSeconds/2.5);
- if(!offlineFlag&&newHour>Math.max(oldHour,state.hourlyLogIndex||0)){
-  const hour=newHour%24,day=1+Math.floor(newHour/24),totalNow=Object.values(state.populations).reduce((sum,n)=>sum+n,0);
+ const newTwoHour=Math.floor(state.clockSeconds/5);
+ if(!offlineFlag&&newTwoHour>Math.max(oldTwoHour,state.twoHourlyLogIndex??oldTwoHour)){
+  const elapsedGameHour=newTwoHour*2,hour=elapsedGameHour%24,day=1+Math.floor(elapsedGameHour/24),totalNow=Object.values(state.populations).reduce((sum,n)=>sum+n,0);
   const time=String(hour).padStart(2,'0')+':00';
   streamLog('定時観測：'+time,'ecology','世界全域','第'+day+'日 '+time+' ／ 総個体数 '+fmt(totalNow)+' ／ 気温 '+state.temperature.toFixed(1)+'℃ ／ 湿度 '+Math.round(state.moisture*100)+'% ／ 植物資源 '+Math.round(state.flora));
-  state.hourlyLogIndex=newHour;
+  state.twoHourlyLogIndex=newTwoHour;
  }
 }
 function advanceElapsed(seconds,offline=false){let left=Math.min(3600,Math.max(0,seconds));while(left>0.001){const step=Math.min(10,left);simulateTick(step,offline);left-=step;}}
@@ -366,11 +366,11 @@ let renderElapsed=0,saveElapsed=0;
 function refreshClock(){const chip=document.getElementById('clockChip');if(chip)chip.textContent=clockLabel()+' · '+dayPhase();}
 setInterval(()=>{
  const now=Date.now(),elapsed=Math.max(0,(now-(state.lastSimulatedAt||now))/1000);
- if(elapsed>=0.25){advanceElapsed(elapsed,false);state.lastSimulatedAt=now;}
- renderElapsed++;saveElapsed++;refreshClock();
+ if(elapsed>=0.05){advanceElapsed(elapsed,false);state.lastSimulatedAt=now;}
+ renderElapsed+=0.1;saveElapsed+=0.1;refreshClock();
  if(renderElapsed>=5){renderActive();renderElapsed=0;}
  if(saveElapsed>=30){save();saveElapsed=0;}
-},1000);
+},100);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const now=Date.now(),elapsed=Math.max(0,(now-(state.lastSimulatedAt||now))/1000);advanceElapsed(elapsed,true);state.lastSimulatedAt=now;renderAll();save();}});
 window.addEventListener('pagehide',()=>save());
 })();
