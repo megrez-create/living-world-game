@@ -62,7 +62,9 @@ const plantKindDefs={
  root:[{latin:'Radicomyces profundus',name:'深根菌糸型',trait:'深く伸びる菌糸で土壌深部の水分と養分を取り込む。',habitat:'森林土壌・洞窟縁'},{latin:'Radicomyces cavernus',name:'洞窟縁共生型',trait:'暗所に菌糸網を広げ、根や枯死有機物と共生する。',habitat:'菌糸森林・洞窟入口'}]
 };
 
-state.extraSpeciesDefs=state.extraSpeciesDefs||{};
+state.extraSpeciesDefs=Array.isArray(state.extraSpeciesDefs)?state.extraSpeciesDefs:[];
+state.extraPlantDefs=Array.isArray(state.extraPlantDefs)?state.extraPlantDefs:[];
+for(const pl of state.extraPlantDefs){if(!plantDefs.some(x=>x.id===pl.id))plantDefs.push(pl)}
 for(const sp of state.extraSpeciesDefs){if(!speciesDefs.some(x=>x.id===sp.id))speciesDefs.push(sp);if(!Number.isFinite(state.populations[sp.id]))state.populations[sp.id]=0}
 state.extraAnimalKinds=state.extraAnimalKinds||{};
 state.extraPlantKinds=state.extraPlantKinds||{};
@@ -108,6 +110,18 @@ function createPlantVariety(parent){
  const item={latin:'Forma '+names[Math.floor(Math.random()*names.length)].toLowerCase()+'flora',name:suffix,trait:'長期的な環境差と繁殖の偏りにより、この生育環境に適した形質が集団内に定着した。',habitat:pick(regions.filter(r=>Math.abs(r.moist-parent.moist)<.3).map(r=>r.name).concat([parent.habitat]))};
  list.push(item);state.extraPlantKinds[parent.id]=list.slice(2);
  historyEvent('植物の新しい種類「'+item.name+'」が出現','「'+parent.name+'」の集団で生育環境に応じた特徴が定着した。'+item.trait,'variety');
+ return true;
+}
+function createPlantSpecies(parent){
+ const id=parent.id+'_flora_'+state.day;
+ if(plantDefs.some(x=>x.id===id))return false;
+ const child={...parent,id,name:names[Math.floor(Math.random()*names.length)]+' '+parent.name,kind:'分岐した新植物種',rate:parent.rate*.96,habitat:pick(regions.map(r=>r.name))};
+ plantDefs.push(child);state.extraPlantDefs=state.extraPlantDefs||[];state.extraPlantDefs.push(child);plantKindDefs[id]=[{latin:'Nova '+names[Math.floor(Math.random()*names.length)].toLowerCase()+'flora',name:'分岐祖先型',trait:'祖先種から受け継いだ基本的な生育形質を持つ。',habitat:child.habitat}];
+ let moved=0;
+ for(const r of regions){const d=state.regionData[r.id],old=Math.max(0,Math.floor(d.plants[parent.id]||0)),n=old>=50?Math.max(1,Math.floor(old*.04)):0;if(n){d.plants[parent.id]=old-n;d.plants[id]=n;moved+=n}}
+ if(!moved){plantDefs.pop();state.extraPlantDefs.pop();delete plantKindDefs[id];return false}
+ state.extraPlantKinds=state.extraPlantKinds||{};state.extraPlantKinds[id]=[];
+ historyEvent('新植物種「'+child.name+'」が誕生','「'+parent.name+'」の一部集団が異なる生育環境への適応を深め、独立した植物種として定着した。分岐個体数：'+fmt(moved)+'。','speciation');
  return true;
 }
 function createAnimalSpecies(parent){
@@ -299,6 +313,8 @@ function simulateTick(dt=1,offline=false){
    if(state.day%180===0){
     const candidates=speciesDefs.filter(sp=>!sp.id.includes('_branch_')&&(state.populations[sp.id]||0)>220&&(state.divergence[sp.id]||0)>.018);
     if(candidates.length&&Math.random()<.55)createAnimalSpecies(candidates.sort((a,b)=>(state.divergence[b.id]||0)-(state.divergence[a.id]||0))[0]);
+    const plantSpeciesCandidates=plantDefs.filter(pl=>regions.reduce((sum,r)=>sum+(state.regionData[r.id].plants[pl.id]||0),0)>5000);
+    if(plantSpeciesCandidates.length&&Math.random()<.28)createPlantSpecies(pick(plantSpeciesCandidates));
    }
   }
  }
