@@ -120,7 +120,7 @@ function createPlantSpecies(parent){
  let moved=0;
  for(const r of regions){const d=state.regionData[r.id],old=Math.max(0,Math.floor(d.plants[parent.id]||0)),n=old>=50?Math.max(1,Math.floor(old*.04)):0;if(n){d.plants[parent.id]=old-n;d.plants[id]=n;moved+=n}}
  if(!moved){plantDefs.pop();state.extraPlantDefs.pop();delete plantKindDefs[id];return false}
- state.extraPlantKinds=state.extraPlantKinds||{};state.extraPlantKinds[id]=[];
+ state.extraPlantKinds=state.extraPlantKinds||{};state.extraPlantKinds[id]=plantKindDefs[id].slice();
  historyEvent('新植物種「'+child.name+'」が誕生','「'+parent.name+'」の一部集団が異なる生育環境への適応を深め、独立した植物種として定着した。分岐個体数：'+fmt(moved)+'。','speciation');
  return true;
 }
@@ -128,7 +128,7 @@ function createAnimalSpecies(parent){
  const id=parent.id+'_branch_'+state.day;
  if(speciesDefs.some(x=>x.id===id))return false;
  const child={...parent,id,name:names[Math.floor(Math.random()*names.length)]+' '+parent.name,kind:'分岐した新種',rate:parent.rate*.94,life:parent.life*1.03,desc:'共通祖先「'+parent.name+'」から分岐。異なる環境への適応と遺伝的な差異が集団内に定着した。',climate:pick(regions.map(r=>r.name))};
- speciesDefs.push(child);state.extraSpeciesDefs=state.extraSpeciesDefs||[];state.extraSpeciesDefs.push(child);kindDefs[id]=[{latin:'Novus '+names[Math.floor(Math.random()*names.length)].toLowerCase()+'ensis',name:'分岐祖先型',trait:'祖先種から受け継いだ基本形質を持つ。',habitat:child.climate}];
+ speciesDefs.push(child);state.extraSpeciesDefs=state.extraSpeciesDefs||[];state.extraSpeciesDefs.push(child);kindDefs[id]=[{latin:'Novus '+names[Math.floor(Math.random()*names.length)].toLowerCase()+'ensis',name:'分岐祖先型',trait:'祖先種から受け継いだ基本形質を持つ。',habitat:child.climate}];state.extraAnimalKinds=state.extraAnimalKinds||{};state.extraAnimalKinds[id]=kindDefs[id].slice();
  state.populations[id]=0;state.traits[id]={...(state.traits[parent.id]||{})};state.traitBaseline=state.traitBaseline||{};state.traitBaseline[id]={...state.traits[id]};state.divergence[id]=0;
  let moved=0;
  for(const r of regions){const d=state.regionData[r.id],old=Math.max(0,Math.floor(d.populations[parent.id]||0)),n=old>=20?Math.max(1,Math.floor(old*.04)):0;if(n){d.populations[parent.id]=old-n;d.populations[id]=n;moved+=n}}
