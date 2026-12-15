@@ -505,11 +505,11 @@ let renderElapsed=0,saveElapsed=0;
 function refreshClock(){const chip=document.getElementById('clockChip');if(chip)chip.textContent=clockLabel()+' · '+dayPhase();}
 setInterval(()=>{
  const now=Date.now(),elapsed=Math.max(0,(now-(state.lastSimulatedAt||now))/1000);
- if(elapsed>=0.02){advanceElapsed(elapsed,false);state.lastSimulatedAt=now;}
- renderElapsed+=0.04;saveElapsed+=0.04;refreshClock();
+ if(elapsed>=0.5){advanceElapsed(elapsed,false);state.lastSimulatedAt=now;}
+ renderElapsed+=1;saveElapsed+=1;refreshClock();
  if(renderElapsed>=5){renderActive();renderElapsed=0;}
  if(saveElapsed>=30){save();saveElapsed=0;}
-},40);
+},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const now=Date.now(),elapsed=Math.max(0,(now-(state.lastSimulatedAt||now))/1000);advanceElapsed(elapsed,true);state.lastSimulatedAt=now;renderAll();save();}});
 window.addEventListener('pagehide',()=>save());
 })();
