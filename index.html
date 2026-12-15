@@ -123,8 +123,8 @@ for(const sp of speciesDefs){
 }
 state.dailySnapshot=state.dailySnapshot||{...state.populations};
 function syncRegionalTotals(){for(const s of speciesDefs)state.populations[s.id]=regions.reduce((sum,r)=>sum+Math.max(0,Math.floor(state.regionData[r.id].populations[s.id]||0)),0)}
-function clockLabel(){const sec=state.clockSeconds%60,mins=Math.floor(sec*.4),hours=Math.floor(mins/60),minutes=mins%60;return String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')}
-function clockAt(sec){const mins=Math.floor((sec%60)*.4),hours=Math.floor(mins/60),minutes=mins%60;return String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')}
+function clockLabel(){const sec=((state.clockSeconds%60)+60)%60,totalMinutes=Math.floor(sec*24),hours=Math.floor(totalMinutes/60),minutes=totalMinutes%60;return String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')}
+function clockAt(sec){const daySeconds=((sec%60)+60)%60,totalMinutes=Math.floor(daySeconds*24),hours=Math.floor(totalMinutes/60),minutes=totalMinutes%60;return String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')}
 function dayPhase(){const h=(state.clockSeconds%60)*.4;return h<5?'夜明け前':h<7?'朝':h<11?'午前':h<13?'正午':h<17?'午後':h<19?'夕暮れ':'夜'}
 let offlineFlag=false;
 function updateWeather(dt){
