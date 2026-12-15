@@ -148,8 +148,8 @@ function updateWeather(dt){
  if(!offlineFlag&&old!==state.weather)streamLog('天候が「'+state.weather+'」に変化した。','weather','世界全域');
 }
 function simulateTick(dt=1,offline=false){
- offlineFlag=offline;const beforeDay=state.day,oldFourHour=Math.floor(state.clockSeconds/10);
- state.clockSeconds+=dt;state.day=1+Math.floor(state.clockSeconds/60);state.season=Math.floor((state.day%360)/90);
+ offlineFlag=offline;const beforeDay=state.day,oldFourHour=Math.floor(state.clockSeconds/10),previousClock=state.clockSeconds;
+ state.clockSeconds+=dt;const populationHour=Math.floor(state.clockSeconds/2.5)>Math.floor(previousClock/2.5);state.day=1+Math.floor(state.clockSeconds/60);state.season=Math.floor((state.day%360)/90);
  updateWeather(dt);const dayFraction=dt/60;
  const total=Object.values(state.populations).reduce((a,b)=>a+b,0);
  state.flora=clamp(state.flora+((state.moisture-.48)*.8+(state.temperature>5&&state.temperature<31?.5:-.5)-total*.00025)*dayFraction,3,180);
@@ -160,12 +160,14 @@ function simulateTick(dt=1,offline=false){
   d.water=clamp(d.water+(d.moisture-.48)*3*dayFraction+(r.type==='湿地'?.0009:-.0005)*dt,0,100);
   d.flora=clamp(d.flora+((d.moisture-.42)*1.15+(state.temperature>4&&state.temperature<32?.45:-.5)-Object.values(d.populations).reduce((x,y)=>x+y,0)*.0015)*dayFraction,2,180);
   const p=d.populations,prey=p.skitter+p.veil*.35;
+  if(populationHour){
+  const hourFraction=1/24;
   for(const s of speciesDefs){
    const n=Math.max(0,Math.floor(p[s.id]||0)),pref=r.parts[speciesDefs.indexOf(s)]||.03;
    const food=s.role.includes('捕食者')?clamp(prey/Math.max(12,d.flora*.8),.04,1.3):clamp(d.flora/(s.food*48),.05,1.35);
    const tr=state.traits[s.id]||(state.traits[s.id]={moisture:r.moist,temperature:18,defense:.5,flexibility:.5});const fit=clamp(1-Math.abs(d.moisture-tr.moisture)*1.35,.2,1)*clamp(1-Math.abs(state.temperature-tr.temperature)/34,.25,1),stress=Math.max(0,Math.abs(state.temperature-tr.temperature)/28);
-   const birthChance=clamp(s.rate*2.2*food*fit*(pref>.2?1:.42)*dayFraction,0,.2);
-   const deathChance=clamp((.008+(1-food)*.025+stress*.009)*dayFraction,0,.2);
+   const birthChance=clamp(s.rate*2.2*food*fit*(pref>.2?1:.42)*hourFraction,0,.2);
+   const deathChance=clamp((.008+(1-food)*.025+stress*.009)*hourFraction,0,.2);
    // 個体数ぶんのループを廃止。期待値から集団単位で近似し、個体数が増えても1tickの計算量を一定に保つ。
    // 小数の出生・死亡期待値を地域×種族ごとに蓄積し、1匹分に達した時点で反映する。
    // 毎秒の独立抽選で長時間変化しない問題を避け、期待値を取りこぼさない。
@@ -182,16 +184,17 @@ function simulateTick(dt=1,offline=false){
    p[s.id]=Math.max(0,n-died+born);
   
   }
-  for(const plant of plantDefs){const count=Math.max(0,Math.floor(d.plants[plant.id]||0)),suit=clamp(1-Math.abs(d.moisture-plant.moist)*1.4,.08,1)*clamp(1-Math.abs(state.temperature-plant.temp)/32,.1,1);const growth=count*plant.rate*suit*dayFraction,loss=count*(.006+(1-suit)*.018)*dayFraction;d.plants[plant.id]=Math.max(0,count+Math.floor(growth)+(Math.random()<growth%1?1:0)-Math.floor(loss)-(Math.random()<loss%1?1:0));}
+  for(const plant of plantDefs){const count=Math.max(0,Math.floor(d.plants[plant.id]||0)),suit=clamp(1-Math.abs(d.moisture-plant.moist)*1.4,.08,1)*clamp(1-Math.abs(state.temperature-plant.temp)/32,.1,1);const growth=count*plant.rate*suit*hourFraction,loss=count*(.006+(1-suit)*.018)*hourFraction;d.plants[plant.id]=Math.max(0,count+Math.floor(growth)+(Math.random()<growth%1?1:0)-Math.floor(loss)-(Math.random()<loss%1?1:0));}
   for(const hunter of [{id:'ambusher',rate:.12,label:'長脚の待伏種'},{id:'crown',rate:.08,label:'裂冠の追跡種'},{id:'glider',rate:.045,label:'薄翅の滑空種'}]){
    const hunters=Math.max(0,Math.floor(p[hunter.id]||0)),preyCount=Math.max(0,Math.floor(p.skitter||0));
    state.eventFractions=state.eventFractions||{};
    const key=r.id+'_'+hunter.id+'_predation';
    const acc=state.eventFractions[key]||(state.eventFractions[key]={value:0});
-   acc.value+=hunters*hunter.rate*dt/60;
+   acc.value+=hunters*hunter.rate*hourFraction;
    const eaten=Math.min(preyCount,Math.floor(acc.value));
    acc.value-=eaten;
    if(eaten>0){p.skitter-=eaten;if(!offlineFlag)state.predationSinceReport=(state.predationSinceReport||0)+eaten;}
+  }
   }
  }
  syncRegionalTotals();
@@ -251,7 +254,7 @@ function simulateTick(dt=1,offline=false){
   state.fourHourlyLogIndex=newFourHour;
  }
 }
-function advanceElapsed(seconds,offline=false){let left=Math.min(3600,Math.max(0,seconds));while(left>0.001){const step=Math.min(10,left);simulateTick(step,offline);left-=step;}}
+function advanceElapsed(seconds,offline=false){let left=Math.min(3600,Math.max(0,seconds));while(left>0.001){const step=Math.min(2.5,left);simulateTick(step,offline);left-=step;}}
 function catchup(){const now=Date.now(),elapsed=Math.min(3600,Math.max(0,(now-(state.lastSimulatedAt||state.lastSaved||now))/1000));advanceElapsed(elapsed,true);state.lastSimulatedAt=now;if(elapsed>1)streamLog('休止中の時間を反映。','ecology','世界全域','経過 '+Math.floor(elapsed/60)+' 分を反映')}
 
 function save(){state.lastSaved=Date.now();state.lastSimulatedAt=state.lastSaved;try{localStorage.setItem(KEY,JSON.stringify(state));state.logsDirty=false;document.getElementById('saveState').textContent='保存済み · '+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}catch(e){document.getElementById('saveState').textContent='保存容量に達しました'}}
