@@ -107,7 +107,7 @@ function weatherLog(){const r=regions[Math.floor(Math.random()*regions.length)];
 // 地域ごとの独立した環境・個体群。拡張後の地域も既存セーブへ追加する。
 if(!state.regionData)state.regionData={};
 for(const r of regions){if(!state.regionData[r.id])state.regionData[r.id]={flora:r.flora,moisture:r.moist,water:r.type==='湿地'?72:r.type==='森林'?38:r.type==='草原'?22:r.type==='岩山'?12:18,populations:{},plants:{}};const d=state.regionData[r.id];d.plants=d.plants||{};d.populations=d.populations||{};for(const p of plantDefs)if(!Number.isFinite(d.plants[p.id]))d.plants[p.id]=Math.round((r.type==='森林'?950:r.type==='湿地'?820:r.type==='草原'?520:r.type==='岩山'?210:180)*(p.id==='moss'?1.2:p.id==='thorn'&&r.type==='岩山'?1.5:1));for(const sp of speciesDefs)if(!Number.isFinite(d.populations[sp.id]))d.populations[sp.id]=0;}
-// 地域拡張時は総個体数を維持したまま、全24地域の生息環境に合わせて再配置する。
+// 地域拡張時は総個体数を維持したまま、全48地域の生息環境に合わせて再配置する。
 if(state.regionalModelVersion!==2){for(let i=0;i<speciesDefs.length;i++){const sp=speciesDefs[i],total=Math.max(0,Math.round(state.populations[sp.id]||0));const weights=regions.map(r=>Math.max(.001,r.parts[i]||0)),weightTotal=weights.reduce((a,b)=>a+b,0);let assigned=0;regions.forEach((r,index)=>{const count=index===regions.length-1?total-assigned:Math.floor(total*weights[index]/weightTotal);state.regionData[r.id].populations[sp.id]=count;assigned+=count;});}state.regionalModelVersion=2;}
 for(const sp of speciesDefs){
  if(!Number.isFinite(state.populations[sp.id]))state.populations[sp.id]=0;
