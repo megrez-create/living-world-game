@@ -134,7 +134,17 @@ function simulateTick(dt=1,offline=false){
    const birthChance=clamp(s.rate*food*fit*(pref>.2?1:.42)*dayFraction,0,.2);
    const deathChance=clamp((.0025+(1-food)*.012+stress*.003)*dayFraction,0,.2);
    // 個体数ぶんのループを廃止。期待値から集団単位で近似し、個体数が増えても1tickの計算量を一定に保つ。
-   const born=sampleCount(n*birthChance),died=Math.min(n,sampleCount(n*deathChance));
+   // 小数の出生・死亡期待値を地域×種族ごとに蓄積し、1匹分に達した時点で反映する。
+   // 毎秒の独立抽選で長時間変化しない問題を避け、期待値を取りこぼさない。
+   state.eventFractions=state.eventFractions||{};
+   const eventKey=r.id+'_'+s.id;
+   const acc=state.eventFractions[eventKey]||(state.eventFractions[eventKey]={birth:0,death:0});
+   acc.birth+=n*birthChance;
+   acc.death+=n*deathChance;
+   const born=Math.floor(acc.birth);
+   const died=Math.min(n,Math.floor(acc.death));
+   acc.birth-=born;
+   acc.death-=died;
    p[s.id]=Math.max(0,n-died+born);
   
   }
