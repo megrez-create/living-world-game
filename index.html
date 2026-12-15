@@ -54,6 +54,13 @@ glider:[{latin:'Veliptera silvatica',name:'林冠滑空型',trait:'広い膜翅�
 burrower:[{latin:'Terraptera humicola',name:'腐植穿孔型',trait:'幅広い頭部で腐植層を掘り進む。',habitat:'森林床・湿った土壌'},{latin:'Terraptera mycetophaga',name:'菌根採餌型',trait:'菌根に沿って移動し、枯死根と菌糸を食べる。',habitat:'菌糸森林・樹木の根元'}]
 };
 const plantDefs=[{id:'moss',name:'灰緑の菌膜',kind:'菌類',habitat:'湿潤な地表・岩陰',moist:.82,temp:15,rate:.055,color:'#82a98b'},{id:'reed',name:'針葉葦',kind:'草本植物',habitat:'河川・湿地',moist:.9,temp:18,rate:.035,color:'#9eae72'},{id:'spore',name:'浮遊胞子草',kind:'胞子植物',habitat:'開けた湿潤空間',moist:.72,temp:20,rate:.06,color:'#a5a7c2'},{id:'thorn',name:'黒棘低木',kind:'低木',habitat:'乾燥した岩棚',moist:.32,temp:23,rate:.018,color:'#aa896d'},{id:'root',name:'深根菌樹',kind:'菌類・樹状体',habitat:'森林・洞窟縁',moist:.68,temp:13,rate:.012,color:'#789b83'}];
+const plantKindDefs={
+ moss:[{latin:'Mycocortex humidus',name:'湿岩被覆型',trait:'水分を保持する薄い菌糸膜を広げ、岩肌の乾燥を抑える。',habitat:'湿った岩陰・洞窟入口'},{latin:'Mycocortex silvaticus',name:'森林床型',trait:'落葉の下に厚い菌糸層を作り、有機物を分解する。',habitat:'森林床・腐植層'}],
+ reed:[{latin:'Phragmites acutifolius',name:'急流根張り型',trait:'細く強い根を水底に張り、流れのある浅瀬に定着する。',habitat:'河川・水路'},{latin:'Phragmites palustris',name:'湿地群落型',trait:'地下茎で横へ広がり、浅い水域に密な群落を作る。',habitat:'湿地・池沼'}],
+ spore:[{latin:'Sporavela altivaga',name:'高空胞子型',trait:'軽い胞子を風に乗せ、開けた場所へ広く分散する。',habitat:'草原・風の通り道'},{latin:'Sporavela umbratica',name:'林床胞子型',trait:'湿度の高い日陰で胞子を放出し、近距離で増える。',habitat:'森林床・湿った岩陰'}],
+ thorn:[{latin:'Acanthocarpa xerica',name:'乾燥岩棚型',trait:'小さな葉と深い根で水分の損失を抑える。',habitat:'乾燥した岩棚・高地'},{latin:'Acanthocarpa defensiva',name:'防御棘型',trait:'密な棘で大型の草食生物による採食を受けにくい。',habitat:'草原縁・岩山斜面'}],
+ root:[{latin:'Radicomyces profundus',name:'深根菌糸型',trait:'深く伸びる菌糸で土壌深部の水分と養分を取り込む。',habitat:'森林土壌・洞窟縁'},{latin:'Radicomyces cavernus',name:'洞窟縁共生型',trait:'暗所に菌糸網を広げ、根や枯死有機物と共生する。',habitat:'菌糸森林・洞窟入口'}]
+};
 const names=['アウ','ネム','キリ','ソラ','ムグ','ラウ','セト','ニア','ヴァ','ロク','ミナ','エル','トワ','グル','シア','オル'];
 const pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fmt=n=>Math.round(n).toLocaleString('ja-JP');
 // 期待値を整数イベント数へ変換。個体ごとの試行ループを避けてモバイル負荷を抑える。
@@ -141,7 +148,7 @@ function updateWeather(dt){
  if(!offlineFlag&&old!==state.weather)streamLog('天候が「'+state.weather+'」に変化した。','weather','世界全域');
 }
 function simulateTick(dt=1,offline=false){
- offlineFlag=offline;const beforeDay=state.day,oldTwoHour=Math.floor(state.clockSeconds/5);
+ offlineFlag=offline;const beforeDay=state.day,oldFourHour=Math.floor(state.clockSeconds/10);
  state.clockSeconds+=dt;state.day=1+Math.floor(state.clockSeconds/60);state.season=Math.floor((state.day%360)/90);
  updateWeather(dt);const dayFraction=dt/60;
  const total=Object.values(state.populations).reduce((a,b)=>a+b,0);
@@ -236,12 +243,12 @@ function simulateTick(dt=1,offline=false){
   }
  }
  if(state.day!==beforeDay){if(!offlineFlag)reportDailyWorld(state.dailySnapshot||{});state.dailySnapshot={...state.populations};state.predationSinceReport=0;recordPop();}
- const newTwoHour=Math.floor(state.clockSeconds/5);
- if(!offlineFlag&&newTwoHour>Math.max(oldTwoHour,state.twoHourlyLogIndex??oldTwoHour)){
-  const elapsedGameHour=newTwoHour*2,hour=elapsedGameHour%24,day=1+Math.floor(elapsedGameHour/24),totalNow=Object.values(state.populations).reduce((sum,n)=>sum+n,0);
+ const newFourHour=Math.floor(state.clockSeconds/10);
+ if(!offlineFlag&&newFourHour>Math.max(oldFourHour,state.fourHourlyLogIndex??oldFourHour)){
+  const elapsedGameHour=newFourHour*4,hour=elapsedGameHour%24,day=1+Math.floor(elapsedGameHour/24),totalNow=Object.values(state.populations).reduce((sum,n)=>sum+n,0);
   const time=String(hour).padStart(2,'0')+':00';
   streamLog('定時観測：'+time,'ecology','世界全域','第'+day+'日 '+time+' ／ 総個体数 '+fmt(totalNow)+' ／ 気温 '+state.temperature.toFixed(1)+'℃ ／ 湿度 '+Math.round(state.moisture*100)+'% ／ 植物資源 '+Math.round(state.flora));
-  state.twoHourlyLogIndex=newTwoHour;
+  state.fourHourlyLogIndex=newFourHour;
  }
 }
 function advanceElapsed(seconds,offline=false){let left=Math.min(3600,Math.max(0,seconds));while(left>0.001){const step=Math.min(10,left);simulateTick(step,offline);left-=step;}}
@@ -341,7 +348,7 @@ function prependLogRow(host,e){
  host.insertBefore(row,host.children[1]||null);
 }
 function renderSpecies(){document.getElementById('speciesList').innerHTML=speciesDefs.map(s=>{const tr=state.traits[s.id]||{moisture:.65,temperature:18,defense:.5,flexibility:.5},kinds=kindDefs[s.id]||kindDefs[s.id.split('_branch_')[0]]||[{latin:'Forma nova',name:'分岐型',trait:'祖先種から分化した特徴を持つ。',habitat:s.climate}];return '<details class="card species-entry"><summary class="species-card" style="cursor:pointer;list-style:none"><div class="mark">'+s.name.slice(0,1)+'</div><div style="flex:1"><div class="row"><h3>'+s.name+'</h3><span class="tag">'+s.role+'</span></div><p>'+s.kind+' · '+s.diet+'</p><p class="small muted" style="margin-top:5px">生存個体数：<b>'+fmt(state.populations[s.id]||0)+'</b> · 種類 '+kinds.length+'種</p><p class="small muted">タップして種類と特徴を表示</p></div><span class="tag">＋</span></summary><div style="padding:12px 0 2px;border-top:1px solid var(--line);margin-top:10px"><p>'+s.desc+'</p><p class="small muted">主な生息環境：'+s.climate+' · 平均寿命：約'+Math.round(s.life)+'日</p><p class="small muted">平均適応形質：湿度 '+Math.round(tr.moisture*100)+'% · 温度 '+Math.round(tr.temperature)+'℃ · 防御 '+Math.round(tr.defense*100)+' · 環境適応性 '+Math.round(tr.flexibility*100)+'</p><h4 style="font-size:12px;margin:12px 0 6px">この種族に属する種類</h4>'+kinds.map((k,i)=>'<div style="background:#111b1e;border:1px solid var(--line);border-radius:9px;padding:10px;margin:7px 0"><div class="row"><b>'+k.name+'</b><span class="tag">種類 '+(i+1)+'</span></div><p style="font-family:Georgia,serif;color:var(--teal);font-style:italic;margin:4px 0">'+k.latin+'</p><p>'+k.trait+'</p><p class="small muted">生息環境：'+k.habitat+'</p></div>').join('')+'</div></details>'}).join('')}
-function renderPlants(){document.getElementById('plantList').innerHTML=plantDefs.map(p=>{const total=regions.reduce((sum,r)=>sum+(state.regionData[r.id].plants[p.id]||0),0);const places=regions.filter(r=>(state.regionData[r.id].plants[p.id]||0)>0).map(r=>r.name).join('、')||'未定着';return '<div class="card species-card"><div class="mark">'+p.name.slice(0,1)+'</div><div style="flex:1"><div class="row"><h3>'+p.name+'</h3><span class="tag">'+p.kind+'</span></div><p>個体数：<b>'+fmt(total)+'</b></p><p>生育環境：'+p.habitat+'</p><p class="small muted">分布：'+places+'</p></div></div>'}).join('')}
+function renderPlants(){document.getElementById('plantList').innerHTML=plantDefs.map(p=>{const total=regions.reduce((sum,r)=>sum+(state.regionData[r.id].plants[p.id]||0),0);const places=regions.filter(r=>(state.regionData[r.id].plants[p.id]||0)>0).map(r=>r.name).join('、')||'未定着';const kinds=plantKindDefs[p.id]||[];return '<details class="card species-entry"><summary class="species-card" style="cursor:pointer;list-style:none"><div class="mark">'+p.name.slice(0,1)+'</div><div style="flex:1"><div class="row"><h3>'+p.name+'</h3><span class="tag">'+p.kind+'</span></div><p>個体数：<b>'+fmt(total)+'</b></p><p>生育環境：'+p.habitat+'</p><p class="small muted">分布：'+places+' · 種類 '+kinds.length+'種</p><p class="small muted">タップして種類と特徴を表示</p></div><span class="tag">＋</span></summary><div style="padding:12px 0 2px;border-top:1px solid var(--line);margin-top:10px"><h4 style="font-size:12px;margin:12px 0 6px">この種に属する種類</h4>'+kinds.map((k,i)=>'<div style="background:#111b1e;border:1px solid var(--line);border-radius:9px;padding:10px;margin:7px 0"><div class="row"><b>'+k.name+'</b><span class="tag">種類 '+(i+1)+'</span></div><p style="font-family:Georgia,serif;color:var(--teal);font-style:italic;margin:4px 0">'+k.latin+'</p><p>'+k.trait+'</p><p class="small muted">生育環境：'+k.habitat+'</p></div>').join('')+'</div></details>'}).join('')}
 function renderHistory(){document.getElementById('historyList').innerHTML=state.history.map(e=>'<div class="event"><b>第'+e.day+'日 · '+e.title+'</b><p>'+e.detail+'</p></div>').join('')||'<div class="empty">まだ歴史は始まっていません。</div>'}
 function show(id){
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));
