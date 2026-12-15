@@ -41,6 +41,8 @@ const speciesDefs=[
 const plantDefs=[{id:'moss',name:'灰緑の菌膜',kind:'菌類',habitat:'湿潤な地表・岩陰',moist:.82,temp:15,rate:.055,color:'#82a98b'},{id:'reed',name:'針葉葦',kind:'草本植物',habitat:'河川・湿地',moist:.9,temp:18,rate:.035,color:'#9eae72'},{id:'spore',name:'浮遊胞子草',kind:'胞子植物',habitat:'開けた湿潤空間',moist:.72,temp:20,rate:.06,color:'#a5a7c2'},{id:'thorn',name:'黒棘低木',kind:'低木',habitat:'乾燥した岩棚',moist:.32,temp:23,rate:.018,color:'#aa896d'},{id:'root',name:'深根菌樹',kind:'菌類・樹状体',habitat:'森林・洞窟縁',moist:.68,temp:13,rate:.012,color:'#789b83'}];
 const names=['アウ','ネム','キリ','ソラ','ムグ','ラウ','セト','ニア','ヴァ','ロク','ミナ','エル','トワ','グル','シア','オル'];
 const pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fmt=n=>Math.round(n).toLocaleString('ja-JP');
+// 期待値を整数イベント数へ変換。個体ごとの試行ループを避けてモバイル負荷を抑える。
+function sampleCount(expected){if(!Number.isFinite(expected)||expected<=0)return 0;const whole=Math.floor(expected);return whole+(Math.random()<expected-whole?1:0)}
 function fresh(){const pops=[94,34,22,70,155,38,46];return {day:1,clockSeconds:0,season:0,temperature:18,moisture:.72,flora:78,detritus:24,weather:'晴れ',populations:Object.fromEntries(speciesDefs.map((s,i)=>[s.id,pops[i]])),history:[],lastSaved:Date.now()}}
 let state;try{state=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){state=fresh()}
 if(!state.populations)state=fresh();
@@ -112,14 +114,17 @@ function simulateTick(dt=1,offline=false){
    const tr=state.traits[s.id]||(state.traits[s.id]={moisture:r.moist,temperature:18,defense:.5,flexibility:.5});const fit=clamp(1-Math.abs(d.moisture-tr.moisture)*1.35,.2,1)*clamp(1-Math.abs(state.temperature-tr.temperature)/34,.25,1),stress=Math.max(0,Math.abs(state.temperature-tr.temperature)/28);
    const birthChance=clamp(s.rate*food*fit*(pref>.2?1:.42)*dayFraction,0,.2);
    const deathChance=clamp((.0025+(1-food)*.012+stress*.003)*dayFraction,0,.2);
-   let born=0,died=0;
-   for(let k=0;k<n;k++){if(Math.random()<deathChance)died++;else if(Math.random()<birthChance)born++}
+   // 個体数ぶんのループを廃止。期待値から集団単位で近似し、個体数が増えても1tickの計算量を一定に保つ。
+   const born=sampleCount(n*birthChance),died=Math.min(n,sampleCount(n*deathChance));
    p[s.id]=Math.max(0,n-died+born);
-   if(!offlineFlag){for(let k=0;k<born;k++)streamLog(s.name+'の個体が1匹誕生。','birth',r.name);for(let k=0;k<died;k++)streamLog(s.name+'の個体が1匹死亡。','death',r.name)}
+   if(!offlineFlag&&born>0)streamLog(s.name+'が'+fmt(born)+'匹誕生。','birth',r.name);
+   if(!offlineFlag&&died>0)streamLog(s.name+'が'+fmt(died)+'匹死亡。','death',r.name);
   }
   for(const plant of plantDefs){const count=Math.max(0,Math.floor(d.plants[plant.id]||0)),suit=clamp(1-Math.abs(d.moisture-plant.moist)*1.4,.08,1)*clamp(1-Math.abs(state.temperature-plant.temp)/32,.1,1);const growth=count*plant.rate*suit*dayFraction,loss=count*(.006+(1-suit)*.018)*dayFraction;d.plants[plant.id]=Math.max(0,count+Math.floor(growth)+(Math.random()<growth%1?1:0)-Math.floor(loss)-(Math.random()<loss%1?1:0));}
   for(const hunter of [{id:'ambusher',chance:.12/600*dt,label:'長脚の待伏種'},{id:'crown',chance:.08/600*dt,label:'裂冠の追跡種'}]){
-   for(let k=0;k<Math.floor(p[hunter.id]||0)&&p.skitter>0;k++)if(Math.random()<hunter.chance){p.skitter--;if(!offlineFlag)streamLog(hunter.label+'が微小多脚種を1匹捕食。','predation',r.name)}
+   const hunters=Math.max(0,Math.floor(p[hunter.id]||0));
+   const eaten=Math.min(Math.max(0,Math.floor(p.skitter||0)),sampleCount(hunters*hunter.chance));
+   if(eaten>0){p.skitter-=eaten;if(!offlineFlag)streamLog(hunter.label+'が微小多脚種を'+fmt(eaten)+'匹捕食。','predation',r.name)}
   }
  }
  syncRegionalTotals();
