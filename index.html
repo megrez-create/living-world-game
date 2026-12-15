@@ -123,12 +123,12 @@ for(const sp of speciesDefs){
 }
 state.dailySnapshot=state.dailySnapshot||{...state.populations};
 function syncRegionalTotals(){for(const s of speciesDefs)state.populations[s.id]=regions.reduce((sum,r)=>sum+Math.max(0,Math.floor(state.regionData[r.id].populations[s.id]||0)),0)}
-function clockLabel(){const sec=state.clockSeconds%600,mins=Math.floor(sec*2.4),hours=Math.floor(mins/60),minutes=mins%60;return String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')}
-function clockAt(sec){const mins=Math.floor((sec%600)/25),hours=Math.floor(mins/60),minutes=mins%60;return String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')}
-function dayPhase(){const h=(state.clockSeconds%600)/25;return h<5?'夜明け前':h<7?'朝':h<11?'午前':h<13?'正午':h<17?'午後':h<19?'夕暮れ':'夜'}
+function clockLabel(){const sec=state.clockSeconds%60,mins=Math.floor(sec*.4),hours=Math.floor(mins/60),minutes=mins%60;return String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')}
+function clockAt(sec){const mins=Math.floor((sec%60)*.4),hours=Math.floor(mins/60),minutes=mins%60;return String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')}
+function dayPhase(){const h=(state.clockSeconds%60)*.4;return h<5?'夜明け前':h<7?'朝':h<11?'午前':h<13?'正午':h<17?'午後':h<19?'夕暮れ':'夜'}
 let offlineFlag=false;
 function updateWeather(dt){
- const old=state.weather,t=state.clockSeconds/600;
+ const old=state.weather,t=state.clockSeconds/60;
  state.temperature=clamp(17+Math.sin(t/5.8)*8+Math.sin(t/37)*3,-8,39);
  const humidity=clamp(.62+Math.sin(t/4.3)*.2+Math.sin(t/19)*.12,.12,.98);
  state.moisture=humidity;
@@ -142,8 +142,8 @@ function updateWeather(dt){
 }
 function simulateTick(dt=1,offline=false){
  offlineFlag=offline;const beforeDay=state.day,oldClock=state.clockSeconds;
- state.clockSeconds+=dt;state.day=1+Math.floor(state.clockSeconds/600);state.season=Math.floor((state.day%360)/90);
- updateWeather(dt);const dayFraction=dt/600;
+ state.clockSeconds+=dt;state.day=1+Math.floor(state.clockSeconds/60);state.season=Math.floor((state.day%360)/90);
+ updateWeather(dt);const dayFraction=dt/60;
  const total=Object.values(state.populations).reduce((a,b)=>a+b,0);
  state.flora=clamp(state.flora+((state.moisture-.48)*.8+(state.temperature>5&&state.temperature<31?.5:-.5)-total*.00025)*dayFraction,3,180);
  state.detritus=clamp(state.detritus+(.18+total*.00018-state.detritus*.012)*dayFraction,1,90);
@@ -181,7 +181,7 @@ function simulateTick(dt=1,offline=false){
    state.eventFractions=state.eventFractions||{};
    const key=r.id+'_'+hunter.id+'_predation';
    const acc=state.eventFractions[key]||(state.eventFractions[key]={value:0});
-   acc.value+=hunters*hunter.rate*dt/600;
+   acc.value+=hunters*hunter.rate*dt/60;
    const eaten=Math.min(preyCount,Math.floor(acc.value));
    acc.value-=eaten;
    if(eaten>0){p.skitter-=eaten;if(!offlineFlag)state.predationSinceReport=(state.predationSinceReport||0)+eaten;}
