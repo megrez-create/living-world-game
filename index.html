@@ -118,7 +118,7 @@ for(const sp of speciesDefs){
   const total=Math.max(0,Math.round(state.populations[sp.id]||0));
   const weights=regions.map(r=>r.parts[speciesDefs.indexOf(sp)]||.01),sum=weights.reduce((a,b)=>a+b,0);
   let assigned=0;
-  regions.forEach((r,i)=>{const n=i===regions.length-1?total-assigned:Math.floor(total*weights[i]/sum);r.populations[sp.id]=n;assigned+=n;});
+  regions.forEach((r,i)=>{const n=i===regions.length-1?total-assigned:Math.floor(total*weights[i]/sum);state.regionData[r.id].populations[sp.id]=n;assigned+=n;});
  }
 }
 state.dailySnapshot=state.dailySnapshot||{...state.populations};
