@@ -47,7 +47,7 @@ function fresh(){const pops=[94,34,22,70,155,38,46];return {day:1,clockSeconds:0
 let state;try{state=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){state=fresh()}
 if(!state.populations)state=fresh();
 delete state.individuals; delete state.selectedId; delete state.lifeMode; delete state.lifeLog; delete state.nextId;
-state.logs=state.logs||[];if(state.logOrderVersion!==1){state.logs.reverse();state.logOrderVersion=1;}state.populationHistory=state.populationHistory||[];state.logsDirty=false;state.predationSinceReport=state.predationSinceReport||0;state.history=(state.history||[]).filter(e=>e.kind==='evolution'||e.kind==='speciation'||e.kind==='extinction');state.traits=state.traits||{};state.divergence=state.divergence||{};state.logTotal=state.logTotal||state.logs.length;state.clockSeconds=Number.isFinite(state.clockSeconds)?state.clockSeconds:Math.max(0,((state.day||1)-1)*600);state.weather=state.weather||'晴れ';
+state.logs=state.logs||[];if(state.logOrderVersion!==1){state.logs.reverse();state.logOrderVersion=1;}state.populationHistory=state.populationHistory||[];state.logsDirty=false;state.predationSinceReport=state.predationSinceReport||0;state.history=(state.history||[]).filter(e=>e.kind==='evolution'||e.kind==='speciation'||e.kind==='extinction');state.traits=state.traits||{};state.divergence=state.divergence||{};state.logTotal=state.logTotal||state.logs.length;state.clockSeconds=Number.isFinite(state.clockSeconds)?state.clockSeconds:Math.max(0,((state.day||1)-1)*600);state.lastSimulatedAt=Number.isFinite(state.lastSimulatedAt)?state.lastSimulatedAt:(state.lastSaved||Date.now());state.weather=state.weather||'晴れ';
 const regions=[{id:'north',name:'北方針葉樹林',type:'森林',x:35,y:30,w:185,h:105,moist:.8,flora:90,parts:[.3,.08,.13,.17,.18,.08,.06]},{id:'rock',name:'灰岩高地',type:'岩山',x:275,y:25,w:165,h:115,moist:.35,flora:34,parts:[.12,.36,.25,.08,.08,.08,.03]},{id:'plain',name:'中央草原',type:'草原',x:240,y:175,w:205,h:110,moist:.54,flora:105,parts:[.24,.34,.12,.04,.16,.06,.04]},{id:'marsh',name:'東部大湿地',type:'湿地',x:475,y:145,w:175,h:130,moist:.95,flora:118,parts:[.13,.06,.1,.23,.13,.19,.16]},{id:'south',name:'南方菌糸森林',type:'森林',x:55,y:315,w:205,h:115,moist:.88,flora:130,parts:[.28,.08,.1,.24,.17,.07,.06]},{id:'cave',name:'黒底洞窟帯',type:'洞窟',x:330,y:325,w:180,h:95,moist:.68,flora:28,parts:[.1,.04,.25,.38,.12,.08,.03]}];
 function historyEvent(title,detail,kind='evolution'){state.history.unshift({day:state.day,title,detail,kind});state.history=state.history.slice(0,200);if(!offlineFlag)streamLog(title,kind==='extinction'?'ecology':'evolution','世界全域',detail)}
 function streamLog(title,type='ecology',region='世界全域',detail=''){state.logs.push({day:state.day,clockSeconds:state.clockSeconds,title,detail,type,region});state.logTotal=(state.logTotal||0)+1;state.logsDirty=true;if(state.logs.length>520)state.logs.splice(0,state.logs.length-500)}
@@ -132,7 +132,7 @@ function simulateTick(dt=1,offline=false){
    const food=s.role.includes('捕食者')?clamp(prey/Math.max(12,d.flora*.8),.04,1.3):clamp(d.flora/(s.food*48),.05,1.35);
    const tr=state.traits[s.id]||(state.traits[s.id]={moisture:r.moist,temperature:18,defense:.5,flexibility:.5});const fit=clamp(1-Math.abs(d.moisture-tr.moisture)*1.35,.2,1)*clamp(1-Math.abs(state.temperature-tr.temperature)/34,.25,1),stress=Math.max(0,Math.abs(state.temperature-tr.temperature)/28);
    const birthChance=clamp(s.rate*food*fit*(pref>.2?1:.42)*dayFraction,0,.2);
-   const deathChance=clamp((.0025+(1-food)*.012+stress*.003)*dayFraction,0,.2);
+   const deathChance=clamp((.0045+(1-food)*.018+stress*.006)*dayFraction,0,.2);
    // 個体数ぶんのループを廃止。期待値から集団単位で近似し、個体数が増えても1tickの計算量を一定に保つ。
    // 小数の出生・死亡期待値を地域×種族ごとに蓄積し、1匹分に達した時点で反映する。
    // 毎秒の独立抽選で長時間変化しない問題を避け、期待値を取りこぼさない。
@@ -150,9 +150,14 @@ function simulateTick(dt=1,offline=false){
   
   }
   for(const plant of plantDefs){const count=Math.max(0,Math.floor(d.plants[plant.id]||0)),suit=clamp(1-Math.abs(d.moisture-plant.moist)*1.4,.08,1)*clamp(1-Math.abs(state.temperature-plant.temp)/32,.1,1);const growth=count*plant.rate*suit*dayFraction,loss=count*(.006+(1-suit)*.018)*dayFraction;d.plants[plant.id]=Math.max(0,count+Math.floor(growth)+(Math.random()<growth%1?1:0)-Math.floor(loss)-(Math.random()<loss%1?1:0));}
-  for(const hunter of [{id:'ambusher',chance:.12/600*dt,label:'長脚の待伏種'},{id:'crown',chance:.08/600*dt,label:'裂冠の追跡種'}]){
-   const hunters=Math.max(0,Math.floor(p[hunter.id]||0));
-   const eaten=Math.min(Math.max(0,Math.floor(p.skitter||0)),sampleCount(hunters*hunter.chance));
+  for(const hunter of [{id:'ambusher',rate:.12,label:'長脚の待伏種'},{id:'crown',rate:.08,label:'裂冠の追跡種'}]){
+   const hunters=Math.max(0,Math.floor(p[hunter.id]||0)),preyCount=Math.max(0,Math.floor(p.skitter||0));
+   state.eventFractions=state.eventFractions||{};
+   const key=r.id+'_'+hunter.id+'_predation';
+   const acc=state.eventFractions[key]||(state.eventFractions[key]={value:0});
+   acc.value+=hunters*hunter.rate*dt/600;
+   const eaten=Math.min(preyCount,Math.floor(acc.value));
+   acc.value-=eaten;
    if(eaten>0){p.skitter-=eaten;if(!offlineFlag)state.predationSinceReport=(state.predationSinceReport||0)+eaten;}
   }
  }
@@ -206,9 +211,10 @@ function simulateTick(dt=1,offline=false){
  }
  if(state.day!==beforeDay){if(!offlineFlag)reportDailyWorld(state.dailySnapshot||{});recordPop();}
 }
-function catchup(){const elapsed=Math.min(3600,Math.max(0,Math.floor((Date.now()-(state.lastSaved||Date.now()))/1000)));for(let t=0;t<elapsed;t+=10)simulateTick(Math.min(10,elapsed-t),true);if(elapsed)streamLog('休止中の時間を反映。','ecology','世界全域')}
+function advanceElapsed(seconds,offline=false){let left=Math.min(3600,Math.max(0,seconds));while(left>0.001){const step=Math.min(10,left);simulateTick(step,offline);left-=step;}}
+function catchup(){const now=Date.now(),elapsed=Math.min(3600,Math.max(0,(now-(state.lastSimulatedAt||state.lastSaved||now))/1000));advanceElapsed(elapsed,true);state.lastSimulatedAt=now;if(elapsed>1)streamLog('休止中の時間を反映。','ecology','世界全域','経過 '+Math.floor(elapsed/60)+' 分を反映')}
 
-function save(){state.lastSaved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(state));state.logsDirty=false;document.getElementById('saveState').textContent='保存済み · '+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}catch(e){document.getElementById('saveState').textContent='保存容量に達しました'}}
+function save(){state.lastSaved=Date.now();state.lastSimulatedAt=state.lastSaved;try{localStorage.setItem(KEY,JSON.stringify(state));state.logsDirty=false;document.getElementById('saveState').textContent='保存済み · '+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}catch(e){document.getElementById('saveState').textContent='保存容量に達しました'}}
 function seasonName(){return ['芽吹き','繁茂','乾季','寒冷期'][Math.floor((state.day%360)/90)]}
 function renderWorld(){const total=Object.values(state.populations).reduce((a,b)=>a+b,0);document.getElementById('dateChip').textContent='第'+fmt(state.day)+'日';document.getElementById('seasonChip').textContent='季節：'+seasonName();document.getElementById('clockChip').textContent=clockLabel()+' · '+dayPhase();document.getElementById('weatherChip').textContent='天候：'+state.weather;document.getElementById('totalPop').textContent=fmt(total);document.getElementById('speciesCount').textContent=speciesDefs.filter(s=>state.populations[s.id]>0).length+' / '+speciesDefs.length;document.getElementById('foodMetric').textContent=Math.round(state.flora)+'%';document.getElementById('diversityMetric').textContent=Math.round(clamp(100-(Math.max(...Object.values(state.populations))/Math.max(1,total))*100,0,100))+'%';document.getElementById('tempValue').textContent=Math.round(state.temperature)+'℃';document.getElementById('moistValue').textContent=Math.round(state.moisture*100)+'%';document.getElementById('plantValue').textContent=Math.round(state.flora);document.getElementById('detritusValue').textContent=Math.round(state.detritus);document.getElementById('climateLabel').textContent=state.moisture>.78?'多湿環境':state.moisture<.35?'乾燥環境':'温帯湿潤';document.getElementById('populationBars').innerHTML=speciesDefs.map(s=>{const n=state.populations[s.id],pct=clamp(n/Math.max(1,total)*100,0,100);return '<div style="margin:10px 0"><div class="row"><span>'+s.name+'</span><b>'+fmt(n)+'</b></div><div class="bar"><i style="width:'+pct+'%;background:'+s.color+'"></i></div></div>'}).join('');document.getElementById('recentEvents').innerHTML=state.history.slice(0,5).map(e=>'<div class="event"><b>第'+e.day+'日 · '+e.title+'</b><p>'+e.detail+'</p></div>').join('')||'<p class="muted small">まだ記録はありません。</p>'}
 function renderMap(){const fill={森林:'#345849',草原:'#777c4c',湿地:'#3b6866',岩山:'#665d55',洞窟:'#393b49'};const svg='<svg class="map-svg" viewBox="0 0 690 460">'+regions.map(r=>'<g><rect class="map-region '+(window.selRegion===r.id?'selected':'')+'" data-region="'+r.id+'" x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" rx="18" fill="'+fill[r.type]+'"/><text class="map-label" x="'+(r.x+9)+'" y="'+(r.y+23)+'">'+r.name+'</text><text class="map-label" x="'+(r.x+9)+'" y="'+(r.y+43)+'">'+r.type+'</text></g>').join('')+'<path class="map-river" d="M 420 0 C 395 75 480 105 410 170 S 360 260 300 300 S 260 390 190 460"/><text class="map-label" x="455" y="85">北流</text><text class="map-label" x="320" y="310">中央河</text></svg>';document.getElementById('worldMap').innerHTML=svg;document.querySelectorAll('[data-region]').forEach(b=>b.onclick=()=>{window.selRegion=b.dataset.region;renderMap()});const r=regions.find(x=>x.id===(window.selRegion||'north'))||regions[0],d=state.regionData[r.id];document.getElementById('regionDetail').innerHTML='<b>'+r.name+' / '+r.type+'</b><p class="small muted">水分 '+Math.round(d.moisture*100)+'% · 植生資源 '+Math.round(d.flora)+' · 水位 '+Math.round(d.water)+'/100</p>'+speciesDefs.map(s=>'<div class="row small" style="margin:6px 0"><span>'+s.name+'</span><b>'+Math.floor(d.populations[s.id]||0)+' 個体</b></div>').join('')+'<div class="small muted" style="margin-top:10px">植物・菌類</div>'+plantDefs.map(p=>'<div class="row small" style="margin:5px 0"><span>'+p.name+'</span><b>'+fmt(d.plants[p.id]||0)+' 個体</b></div>').join('')+'<p class="small muted">地域ごとに独立して変化する動物・植物の個体群データ。</p>'}
@@ -262,13 +268,15 @@ document.getElementById('nav').addEventListener('click',e=>{const b=e.target.clo
 document.getElementById('trendSpecies').addEventListener('change',renderTrends);
 catchup();if(!state.populationHistory.length)recordPop();renderAll();save();
 let renderElapsed=0,saveElapsed=0;
+function refreshClock(){const chip=document.getElementById('clockChip');if(chip)chip.textContent=clockLabel()+' · '+dayPhase();}
 setInterval(()=>{
- simulateTick(1);renderElapsed++;saveElapsed++;
- const active=document.querySelector('.view.active')?.id||'world';
- const renderEvery=5;
- if(renderElapsed>=renderEvery){renderActive();renderElapsed=0;}
+ const now=Date.now(),elapsed=Math.max(0,(now-(state.lastSimulatedAt||now))/1000);
+ if(elapsed>=0.25){advanceElapsed(elapsed,false);state.lastSimulatedAt=now;}
+ renderElapsed++;saveElapsed++;refreshClock();
+ if(renderElapsed>=5){renderActive();renderElapsed=0;}
  if(saveElapsed>=30){save();saveElapsed=0;}
 },1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const now=Date.now(),elapsed=Math.max(0,(now-(state.lastSimulatedAt||now))/1000);advanceElapsed(elapsed,true);state.lastSimulatedAt=now;renderAll();save();}});
 window.addEventListener('pagehide',()=>save());
 })();
 </script></body></html>
