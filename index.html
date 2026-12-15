@@ -12,7 +12,7 @@
 @keyframes feedIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}.primary{background:#28534c;border-color:#5da998;color:#eafff7;width:100%;margin-top:8px}.danger{border-color:#79504e;color:#e9aaa1}.tabs-note{font-size:11px;color:var(--muted);margin:0 0 12px}.individual{display:flex;justify-content:space-between;gap:8px;align-items:center}.individual button{font-size:11px}.field{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field div{background:#111b1e;border-radius:8px;padding:8px}.field label{display:block;color:var(--muted);font-size:10px}.field b{font-size:13px}.empty{text-align:center;padding:30px 10px;color:var(--muted)}footer{position:fixed;bottom:0;left:0;right:0;padding:8px 13px calc(8px + env(safe-area-inset-bottom));background:#111b1e;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--muted)}footer button{padding:6px 9px;font-size:10px}
 </style></head><body>
 <header><div class="eyebrow">LIVING WORLD / FIELD ARCHIVE</div><h1>生き物たちの記録</h1><p>姿を描かず、生命の営みをデータと物語で観測する。</p><div class="status"><span class="chip" id="dateChip">第1日</span><span class="chip" id="seasonChip">季節：芽吹き</span><span class="chip" id="clockChip">00:00</span><span class="chip" id="weatherChip">天候：晴れ</span><span class="chip" id="stateChip">世界を記録中</span></div></header>
-<nav id="nav"><button class="active" data-view="world">ワールド</button><button data-view="map">地図・分布</button><button data-view="trends">個体数推移</button><button data-view="logs">世界ログ</button><button data-view="species">種族図鑑</button><button data-view="history">歴史</button></nav>
+<nav id="nav"><button class="active" data-view="world">ワールド</button><button data-view="map">地図・分布</button><button data-view="trends">個体数推移</button><button data-view="logs">世界ログ</button><button data-view="species">動物図鑑</button><button data-view="plants">植物図鑑</button><button data-view="history">歴史</button></nav>
 <main>
 <section class="view active" id="world">
 <h2 class="section-title">WORLD OVERVIEW</h2><p class="tabs-note">この世界の生物は画面に表示されなくても生活を続けています。ここでは生態系の変化を記録します。</p>
@@ -22,7 +22,8 @@
 <div class="card"><b>最近の出来事</b><div id="recentEvents"></div></div>
 </section>
 <section class="view" id="map"><h2 class="section-title">WORLD MAP / 世界地図</h2><p class="tabs-note">地形・水系・生物分布の模式図。</p><div class="card"><div id="worldMap"></div><p class="small muted">森林・草原・湿地・岩山・洞窟と河川。地域を選択すると分布を確認できます。</p></div><div class="card" id="regionDetail"></div></section><section class="view" id="trends"><h2 class="section-title">POPULATION TRENDS</h2><div class="card"><select id="trendSpecies" style="width:100%;padding:9px;background:#202e31;color:#e4ece7;border:1px solid #34494b;border-radius:8px"></select><div id="trendChart"></div><div id="trendSummary"></div></div></section><section class="view" id="logs"><div class="row"><h2 class="section-title">WORLD ACTIVITY / 世界の鼓動</h2><span class="tag">LIVE STREAM</span></div><p class="tabs-note">世界で起きている小さな変化が、途切れず流れていきます。</p><div class="card live-feed" id="worldLogList" aria-live="polite"></div></section><section class="view" id="species"><h2 class="section-title">SPECIES ARCHIVE</h2><p class="tabs-note">種族の特徴、食性、個体数、環境への適応を確認できます。</p><div id="speciesList"></div></section>
-<section class="view" id="history"><h2 class="section-title">WORLD CHRONICLE</h2><p class="tabs-note">世代交代、環境変化、繁殖、絶滅など世界の履歴。</p><div id="historyList"></div></section>
+<section class="view" id="plants"><h2 class="section-title">FLORA ARCHIVE</h2><p class="tabs-note">植物・菌類の種類、個体数、分布、生育環境。</p><div id="plantList"></div></section>
+<section class="view" id="history"><h2 class="section-title">WORLD CHRONICLE</h2><p class="tabs-note">新種の誕生・進化・種族の絶滅だけを記録する世界年表。</p><div id="historyList"></div></section>
 </main><footer><span id="saveState">端末内に自動保存</span><span>文字ベース・軽量シミュレーション</span></footer>
 <script>
 (()=>{
@@ -37,27 +38,29 @@ const speciesDefs=[
 {id:'crown',name:'裂冠の追跡種',kind:'小型捕食者',diet:'微小生物・幼体',role:'中位捕食者',life:390,food:.8,rate:.025,climate:'水辺・湿地',desc:'小型の獲物を狙う捕食者。大型種には弱い。',color:'#c77f83'},
 {id:'drifter',name:'浮遊膜の漂流種',kind:'浮遊性草食種',diet:'浮遊胞子',role:'浮遊性一次消費者',life:410,food:.7,rate:.022,climate:'開けた湿潤空間',desc:'薄い膜を脈動させて浮遊し、空中の胞子を取り込む。',color:'#9daeb9'}
 ];
+const plantDefs=[{id:'moss',name:'灰緑の菌膜',kind:'菌類',habitat:'湿潤な地表・岩陰',moist:.82,temp:15,rate:.055,color:'#82a98b'},{id:'reed',name:'針葉葦',kind:'草本植物',habitat:'河川・湿地',moist:.9,temp:18,rate:.035,color:'#9eae72'},{id:'spore',name:'浮遊胞子草',kind:'胞子植物',habitat:'開けた湿潤空間',moist:.72,temp:20,rate:.06,color:'#a5a7c2'},{id:'thorn',name:'黒棘低木',kind:'低木',habitat:'乾燥した岩棚',moist:.32,temp:23,rate:.018,color:'#aa896d'},{id:'root',name:'深根菌樹',kind:'菌類・樹状体',habitat:'森林・洞窟縁',moist:.68,temp:13,rate:.012,color:'#789b83'}];
 const names=['アウ','ネム','キリ','ソラ','ムグ','ラウ','セト','ニア','ヴァ','ロク','ミナ','エル','トワ','グル','シア','オル'];
 const pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fmt=n=>Math.round(n).toLocaleString('ja-JP');
 function fresh(){const pops=[94,34,22,70,155,38,46];return {day:1,clockSeconds:0,season:0,temperature:18,moisture:.72,flora:78,detritus:24,weather:'晴れ',populations:Object.fromEntries(speciesDefs.map((s,i)=>[s.id,pops[i]])),history:[],lastSaved:Date.now()}}
 let state;try{state=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){state=fresh()}
 if(!state.populations)state=fresh();
 delete state.individuals; delete state.selectedId; delete state.lifeMode; delete state.lifeLog; delete state.nextId;
-state.logs=state.logs||[];state.populationHistory=state.populationHistory||[];state.logTotal=state.logTotal||state.logs.length;state.clockSeconds=Number.isFinite(state.clockSeconds)?state.clockSeconds:Math.max(0,((state.day||1)-1)*600);state.weather=state.weather||'晴れ';
+state.logs=state.logs||[];state.populationHistory=state.populationHistory||[];state.history=(state.history||[]).filter(e=>e.kind==='evolution'||e.kind==='speciation'||e.kind==='extinction');state.traits=state.traits||{};state.divergence=state.divergence||{};state.logTotal=state.logTotal||state.logs.length;state.clockSeconds=Number.isFinite(state.clockSeconds)?state.clockSeconds:Math.max(0,((state.day||1)-1)*600);state.weather=state.weather||'晴れ';
 const regions=[{id:'north',name:'北方針葉樹林',type:'森林',x:35,y:30,w:185,h:105,moist:.8,flora:90,parts:[.3,.08,.13,.17,.18,.08,.06]},{id:'rock',name:'灰岩高地',type:'岩山',x:275,y:25,w:165,h:115,moist:.35,flora:34,parts:[.12,.36,.25,.08,.08,.08,.03]},{id:'plain',name:'中央草原',type:'草原',x:240,y:175,w:205,h:110,moist:.54,flora:105,parts:[.24,.34,.12,.04,.16,.06,.04]},{id:'marsh',name:'東部大湿地',type:'湿地',x:475,y:145,w:175,h:130,moist:.95,flora:118,parts:[.13,.06,.1,.23,.13,.19,.16]},{id:'south',name:'南方菌糸森林',type:'森林',x:55,y:315,w:205,h:115,moist:.88,flora:130,parts:[.28,.08,.1,.24,.17,.07,.06]},{id:'cave',name:'黒底洞窟帯',type:'洞窟',x:330,y:325,w:180,h:95,moist:.68,flora:28,parts:[.1,.04,.25,.38,.12,.08,.03]}];
-function log(title,detail,type='ecology',region='世界全域'){state.history.unshift({day:state.day,title,detail});state.history=state.history.slice(0,100);streamLog(title,type,region)}
+function historyEvent(title,detail,kind='evolution'){state.history.unshift({day:state.day,title,detail,kind});state.history=state.history.slice(0,200)}
 function streamLog(title,type,region){state.logs.unshift({day:state.day,clockSeconds:state.clockSeconds,title,detail:'',type,region});state.logTotal=(state.logTotal||0)+1;state.logs=state.logs.slice(0,2000)}
 function recordPop(){state.populationHistory.push({day:state.day,...state.populations});if(state.populationHistory.length>180)state.populationHistory.shift()}
-function weatherLog(){const r=regions[Math.floor(Math.random()*regions.length)];if(state.moisture>.82)log('局地豪雨','「'+r.name+'」で激しい雨。地表の水位が上昇。','weather',r.name);else if(state.moisture<.3)log('局地干ばつ','「'+r.name+'」で降水不足。植物・菌類資源に負荷。','weather',r.name);else if(state.temperature<1)log('寒波','「'+r.name+'」に寒気が流入。','weather',r.name);else if(state.temperature>31)log('熱波','「'+r.name+'」で高温が続いている。','weather',r.name);if(r.type==='湿地'&&state.moisture>.82)log('河川の氾濫','「'+r.name+'」の支流が増水し低地が冠水。','weather',r.name)}
+function weatherLog(){const r=regions[Math.floor(Math.random()*regions.length)];if(state.moisture>.82)streamLog('局地豪雨','weather',r.name);else if(state.moisture<.3)streamLog('局地干ばつ','weather',r.name);else if(state.temperature<1)streamLog('寒波','weather',r.name);else if(state.temperature>31)streamLog('熱波','weather',r.name);if(r.type==='湿地'&&state.moisture>.82)streamLog('河川の氾濫','weather',r.name)}
 
 // 地域ごとの独立した環境・個体群。既存セーブにも安全に追加する。
 if(!state.regionData){
   state.regionData={};
   for(const r of regions){
-    state.regionData[r.id]={flora:r.flora,moisture:r.moist,water:r.type==='湿地'?72:r.type==='森林'?38:r.type==='草原'?22:r.type==='岩山'?12:18,populations:{}};
+    state.regionData[r.id]={flora:r.flora,moisture:r.moist,water:r.type==='湿地'?72:r.type==='森林'?38:r.type==='草原'?22:r.type==='岩山'?12:18,populations:{},plants:{}};
     speciesDefs.forEach((s,i)=>{state.regionData[r.id].populations[s.id]=Math.round((state.populations[s.id]||0)*r.parts[i]);});
   }
 }
+for(const r of regions){const d=state.regionData[r.id];d.plants=d.plants||{};for(const p of plantDefs)if(!Number.isFinite(d.plants[p.id]))d.plants[p.id]=Math.round((r.type=== '森林'?950:r.type==='湿地'?820:r.type==='草原'?520:r.type==='岩山'?210:180)*(p.id==='moss'?1.2: p.id==='thorn'&&r.type==='岩山'?1.5:1));}
 // 旧バージョンで地域データが停止していたセーブは、保存済み総個体数を地域へ再配分して引き継ぐ。
 if(state.regionalModelVersion!==1){
   for(let i=0;i<speciesDefs.length;i++){
@@ -104,9 +107,9 @@ function simulateTick(dt=1,offline=false){
   d.flora=clamp(d.flora+((d.moisture-.42)*1.15+(state.temperature>4&&state.temperature<32?.45:-.5)-Object.values(d.populations).reduce((x,y)=>x+y,0)*.0015)*dayFraction,2,180);
   const p=d.populations,prey=p.skitter+p.veil*.35;
   for(const s of speciesDefs){
-   const n=Math.max(0,Math.floor(p[s.id]||0)),pref=r.parts[speciesDefs.indexOf(s)];
+   const n=Math.max(0,Math.floor(p[s.id]||0)),pref=r.parts[speciesDefs.indexOf(s)]||.03;
    const food=s.role.includes('捕食者')?clamp(prey/Math.max(12,d.flora*.8),.04,1.3):clamp(d.flora/(s.food*48),.05,1.35);
-   const fit=clamp(1-Math.abs(d.moisture-r.moist)*1.35,.2,1),stress=Math.max(0,Math.abs(state.temperature-18)/28);
+   const tr=state.traits[s.id]||(state.traits[s.id]={moisture:r.moist,temperature:18,defense:.5,flexibility:.5});const fit=clamp(1-Math.abs(d.moisture-tr.moisture)*1.35,.2,1)*clamp(1-Math.abs(state.temperature-tr.temperature)/34,.25,1),stress=Math.max(0,Math.abs(state.temperature-tr.temperature)/28);
    const birthChance=clamp(s.rate*food*fit*(pref>.2?1:.42)*dayFraction,0,.2);
    const deathChance=clamp((.0025+(1-food)*.012+stress*.003)*dayFraction,0,.2);
    let born=0,died=0;
@@ -114,11 +117,15 @@ function simulateTick(dt=1,offline=false){
    p[s.id]=Math.max(0,n-died+born);
    if(!offlineFlag){for(let k=0;k<born;k++)streamLog(s.name+'の個体が1匹誕生。','birth',r.name);for(let k=0;k<died;k++)streamLog(s.name+'の個体が1匹死亡。','death',r.name)}
   }
+  for(const plant of plantDefs){const count=Math.max(0,Math.floor(d.plants[plant.id]||0)),suit=clamp(1-Math.abs(d.moisture-plant.moist)*1.4,.08,1)*clamp(1-Math.abs(state.temperature-plant.temp)/32,.1,1);const growth=count*plant.rate*suit*dayFraction,loss=count*(.006+(1-suit)*.018)*dayFraction;d.plants[plant.id]=Math.max(0,count+Math.floor(growth)+(Math.random()<growth%1?1:0)-Math.floor(loss)-(Math.random()<loss%1?1:0));}
   for(const hunter of [{id:'ambusher',chance:.12/600*dt,label:'長脚の待伏種'},{id:'crown',chance:.08/600*dt,label:'裂冠の追跡種'}]){
    for(let k=0;k<Math.floor(p[hunter.id]||0)&&p.skitter>0;k++)if(Math.random()<hunter.chance){p.skitter--;if(!offlineFlag)streamLog(hunter.label+'が微小多脚種を1匹捕食。','predation',r.name)}
   }
  }
  syncRegionalTotals();
+ if(state.day!==beforeDay){for(const s of speciesDefs){const pop=state.populations[s.id]||0;if(pop>0){const tr=state.traits[s.id]||(state.traits[s.id]={moisture:.65,temperature:18,defense:.5,flexibility:.5});const pressure=clamp((Math.abs(state.moisture-tr.moisture)+Math.abs(state.temperature-tr.temperature)/35),0,1);const step=.00012;tr.moisture=clamp(tr.moisture+(state.moisture-tr.moisture)*step,0,1);tr.temperature=clamp(tr.temperature+(state.temperature-tr.temperature)*step,-5,40);tr.defense=clamp(tr.defense+(Math.random()-.48)*.00008,0,1);tr.flexibility=clamp(tr.flexibility+(Math.random()-.5)*.00005,0,1);state.divergence[s.id]=(state.divergence[s.id]||0)+pressure*.00018;if(!offlineFlag&&Math.random()<.0008)streamLog(s.name+'に遺伝的な小変異が生じた。','ecology','世界全域');}}
+  if(!offlineFlag&&state.day%30===0){for(const s of [...speciesDefs]){const pop=state.populations[s.id]||0;if(pop>120&&(state.divergence[s.id]||0)>1.2&&Math.random()<.08){const id=s.id+'_'+state.day;const child={...s,id,name:names[Math.floor(Math.random()*names.length)]+' '+s.name,kind:'分岐した新種',rate:s.rate*.96,life:s.life*1.02,desc:'共通祖先「'+s.name+'」から分岐。長期的な環境適応と遺伝的な差異が蓄積した。',climate:'祖先種の生息域から分岐'};speciesDefs.push(child);state.populations[id]=0;state.traits[id]={...state.traits[s.id]};state.divergence[id]=0;let left=0;for(const r of regions){const share=Math.floor((r.parts[speciesDefs.indexOf(s)]||.03)*pop*.04);r.parts.push(.03);r.parts[r.parts.length-1]=.03;const move=Math.min(Math.floor(r.parts[speciesDefs.indexOf(s)]*r.parts[speciesDefs.indexOf(s)]*pop*.015),Math.floor(r.parts[speciesDefs.indexOf(s)]*pop*.015));const n=Math.min(Math.floor(r.parts[speciesDefs.indexOf(s)]*pop*.015),Math.floor(r.parts[speciesDefs.indexOf(s)]*pop));r.parts[speciesDefs.length-1]=.03;const actual=Math.min(n,Math.floor(r.populations[s.id]*.03));r.populations[s.id]-=actual;r.populations[id]=actual;left+=actual;}syncRegionalTotals();historyEvent('新種「'+child.name+'」が出現','「'+s.name+'」の一部集団が長期的な環境適応と遺伝的分化を経て独立した。','speciation');break;}}}
+ }
  if(!offlineFlag&&state.day!==beforeDay)streamLog('第'+state.day+'日が始まった。','ecology','世界全域');
  if(!offlineFlag&&Math.floor(oldClock/25)!==Math.floor(state.clockSeconds/25))streamLog(dayPhase()+'になった。','ecology','世界全域');
  if(state.day!==beforeDay)recordPop();
@@ -135,6 +142,7 @@ function renderLogs(){
  document.getElementById('worldLogList').innerHTML='<div class="small muted">累計 '+fmt(state.logTotal||state.logs.length)+' 件 · 直近 '+state.logs.length+' 件を保存</div>'+state.logs.slice(0,100).map(e=>'<div class="feed-line '+e.type+'"><span class="feed-time">第'+e.day+'日<br>'+(e.clockSeconds!==undefined?clockAt(e.clockSeconds):'--:--')+'</span><span class="feed-kind">'+(kindLabel[e.type]||'生態')+'</span><span>'+e.region+' · '+e.title+'</span></div>').join('')||'<p class="empty">世界の営みを記録しています…</p>';
 }
 function renderSpecies(){document.getElementById('speciesList').innerHTML=speciesDefs.map(s=>'<div class="card species-card"><div class="mark">'+s.name.slice(0,1)+'</div><div style="flex:1"><div class="row"><h3>'+s.name+'</h3><span class="tag">'+s.role+'</span></div><p>'+s.kind+' · '+s.diet+'</p><p style="margin-top:6px">'+s.desc+'</p><p style="margin-top:6px">生存個体数：<b>'+fmt(state.populations[s.id])+'</b> · 平均寿命：約'+s.life+'日</p><p>主な生息環境：'+s.climate+'</p></div></div>').join('')}
+function renderPlants(){document.getElementById('plantList').innerHTML=plantDefs.map(p=>{const total=regions.reduce((sum,r)=>sum+(state.regionData[r.id].plants[p.id]||0),0);const places=regions.filter(r=>(state.regionData[r.id].plants[p.id]||0)>0).map(r=>r.name).join('、')||'未定着';return '<div class="card species-card"><div class="mark">'+p.name.slice(0,1)+'</div><div style="flex:1"><div class="row"><h3>'+p.name+'</h3><span class="tag">'+p.kind+'</span></div><p>個体数：<b>'+fmt(total)+'</b></p><p>生育環境：'+p.habitat+'</p><p class="small muted">分布：'+places+'</p></div></div>'}).join('')}
 function renderHistory(){document.getElementById('historyList').innerHTML=state.history.map(e=>'<div class="event"><b>第'+e.day+'日 · '+e.title+'</b><p>'+e.detail+'</p></div>').join('')||'<div class="empty">まだ歴史は始まっていません。</div>'}
 function show(id){
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));
@@ -148,12 +156,13 @@ function renderActive(){
  else if(active==='trends')renderTrends();
  else if(active==='logs')renderLogs();
  else if(active==='species')renderSpecies();
+ else if(active==='plants')renderPlants();
  else if(active==='history')renderHistory();
 }
 function renderAll(){renderActive()}
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)show(b.dataset.view)});
 document.getElementById('trendSpecies').addEventListener('change',renderTrends);
-catchup();if(!state.populationHistory.length)recordPop();log('ワールド記録を開始','文字ベースの生態系シミュレーションを開始した。');renderAll();save();
+catchup();if(!state.populationHistory.length)recordPop();renderAll();save();
 setInterval(()=>{simulateTick(1);renderAll();if(Math.floor(state.clockSeconds)%10===0)save()},1000);
 })();
 </script></body></html>
