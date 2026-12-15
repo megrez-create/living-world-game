@@ -8,11 +8,11 @@
 .feed-line:last-child{border-bottom:0}
 .feed-time{flex:none;color:#81938d;font-size:10px;min-width:58px}
 .feed-kind{flex:none;font-size:10px;color:var(--teal);min-width:38px}
-.feed-line.weather .feed-kind{color:#83b9d0}.feed-line.birth .feed-kind{color:var(--gold)}.feed-line.death .feed-kind{color:var(--red)}.feed-line.predation .feed-kind{color:var(--pink)}
+.feed-line.weather .feed-kind{color:#83b9d0}.feed-line.birth .feed-kind{color:var(--gold)}.feed-line.death .feed-kind{color:var(--red)}.feed-line.predation .feed-kind{color:var(--pink)}.feed-line.relationship .feed-kind{color:#c2a6e8}
 .primary{background:#28534c;border-color:#5da998;color:#eafff7;width:100%;margin-top:8px}.danger{border-color:#79504e;color:#e9aaa1}.tabs-note{font-size:11px;color:var(--muted);margin:0 0 12px}.individual{display:flex;justify-content:space-between;gap:8px;align-items:center}.individual button{font-size:11px}.field{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field div{background:#111b1e;border-radius:8px;padding:8px}.field label{display:block;color:var(--muted);font-size:10px}.field b{font-size:13px}.empty{text-align:center;padding:30px 10px;color:var(--muted)}footer{position:fixed;bottom:0;left:0;right:0;padding:8px 13px calc(8px + env(safe-area-inset-bottom));background:#111b1e;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--muted)}footer button{padding:6px 9px;font-size:10px}
 </style></head><body>
 <header><div class="eyebrow">LIVING WORLD / FIELD ARCHIVE</div><h1>生き物たちの記録</h1><p>姿を描かず、生命の営みをデータと物語で観測する。</p><div class="status"><span class="chip" id="dateChip">第1日</span><span class="chip" id="seasonChip">季節：芽吹き</span><span class="chip" id="clockChip">00:00</span><span class="chip" id="stateChip">世界を記録中</span></div></header>
-<nav id="nav"><button class="active" data-view="world">ワールド</button><button data-view="map">地図・分布</button><button data-view="trends">個体数推移</button><button data-view="logs">世界ログ</button><button data-view="species">動物図鑑</button><button data-view="plants">植物図鑑</button><button data-view="history">歴史</button></nav>
+<nav id="nav"><button class="active" data-view="world">ワールド</button><button data-view="map">地図・分布</button><button data-view="trends">個体数推移</button><button data-view="logs">世界ログ</button><button data-view="species">動物図鑑</button><button data-view="plants">植物図鑑</button><button data-view="relations">生態関係</button><button data-view="history">歴史</button></nav>
 <main>
 <section class="view active" id="world">
 <h2 class="section-title">WORLD OVERVIEW</h2><p class="tabs-note">この世界の生物は画面に表示されなくても生活を続けています。ここでは生態系の変化を記録します。</p>
@@ -22,7 +22,7 @@
 </section>
 <section class="view" id="map"><h2 class="section-title">WORLD MAP / 世界地図</h2><p class="tabs-note">地域を選ぶと、その場所の天候・気温・湿度・生物分布を確認できます。</p><div class="card"><div class="map-tools"><button type="button" id="mapZoomOut" aria-label="縮小">−</button><span class="map-zoom-label" id="mapZoomLabel">100%</span><button type="button" id="mapZoomIn" aria-label="拡大">＋</button><button type="button" id="mapZoomReset">全体表示</button></div><div class="map-scroll" id="mapViewport"><div id="worldMap"></div></div><p class="small muted">ピンチ・ホイール・ボタンで拡大縮小、ドラッグで自由に移動できます。全体表示で48地域を一覧できます。地域を選択すると、その土地の天候・湿度・生物分布を確認できます。</p></div><div class="card" id="regionDetail"></div></section><section class="view" id="trends"><h2 class="section-title">POPULATION TRENDS</h2><div class="card"><p class="small muted">初期表示は全種類。種族名をタップすると、その種類だけを表示します。全種類表示は少ない種の変化も見える対数目盛です。</p><div id="trendSpecies" class="trend-legend"></div><div id="trendChart"></div><div id="trendSummary"></div></div></section><section class="view" id="logs"><div class="row"><h2 class="section-title">WORLD ACTIVITY / 世界の鼓動</h2><span class="tag">WORLD CHRONICLE</span></div><p class="tabs-note">環境・生態系・種族の変化など、世界全体で起きた重要な出来事を記録します。</p><div class="card live-feed" id="worldLogList" aria-live="polite"></div></section><section class="view" id="species"><h2 class="section-title">SPECIES ARCHIVE</h2><p class="tabs-note">種族をタップすると、その種族に属する種類・ラテン語風の学名・形態や生息環境の違いを確認できます。</p><div id="speciesList"></div></section>
 <section class="view" id="plants"><h2 class="section-title">FLORA ARCHIVE</h2><p class="tabs-note">植物・菌類の種類、個体数、分布、生育環境。</p><div id="plantList"></div></section>
-<section class="view" id="history"><h2 class="section-title">WORLD CHRONICLE</h2><p class="tabs-note">新種の誕生・進化・種族の絶滅だけを記録する世界年表。</p><div id="historyList"></div></section>
+<section class="view" id="relations"><h2 class="section-title">ECOLOGICAL RELATIONSHIPS</h2><p class="tabs-note">生物同士の関係はあらかじめ決められていません。捕食・資源競争・相利的な作用がシミュレーション内で繰り返し確認された場合に記録されます。</p><div id="relationshipList"></div></section><section class="view" id="history"><h2 class="section-title">WORLD CHRONICLE</h2><p class="tabs-note">新種の誕生・進化・種族の絶滅だけを記録する世界年表。</p><div id="historyList"></div></section>
 </main><footer><span id="saveState">端末内に自動保存</span><span>文字ベース・軽量シミュレーション</span></footer>
 <script>
 (()=>{
@@ -80,7 +80,7 @@ let state;try{state=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){stat
 if(!state.populations)state=fresh();
 for(const [id,n] of [['filterer',24],['glider',18],['burrower',32]])if(!Number.isFinite(state.populations[id]))state.populations[id]=n;
 delete state.individuals; delete state.selectedId; delete state.lifeMode; delete state.lifeLog; delete state.nextId;
-state.logs=state.logs||[];if(state.logOrderVersion!==1){state.logs.reverse();state.logOrderVersion=1;}state.populationHistory=state.populationHistory||[];state.logsDirty=false;state.predationSinceReport=state.predationSinceReport||0;state.history=(state.history||[]).filter(e=>e.kind==='evolution'||e.kind==='speciation'||e.kind==='extinction'||e.kind==='variety');state.traits=state.traits||{};state.divergence=state.divergence||{};state.logTotal=state.logTotal||state.logs.length;state.clockSeconds=Number.isFinite(state.clockSeconds)?state.clockSeconds:Math.max(0,((state.day||1)-1)*60);state.hourlyLogIndex=Number.isFinite(state.hourlyLogIndex)?state.hourlyLogIndex:Math.floor(state.clockSeconds/2.5);state.lastSimulatedAt=Number.isFinite(state.lastSimulatedAt)?state.lastSimulatedAt:(state.lastSaved||Date.now());state.weather=state.weather||'晴れ';
+state.logs=state.logs||[];if(state.logOrderVersion!==1){state.logs.reverse();state.logOrderVersion=1;}state.populationHistory=state.populationHistory||[];state.logsDirty=false;state.predationSinceReport=state.predationSinceReport||0;state.history=(state.history||[]).filter(e=>e.kind==='evolution'||e.kind==='speciation'||e.kind==='extinction'||e.kind==='variety'||e.kind==='relationship');state.relationships=state.relationships||{};state.pendingRelations=state.pendingRelations||{};state.traits=state.traits||{};state.divergence=state.divergence||{};state.logTotal=state.logTotal||state.logs.length;state.clockSeconds=Number.isFinite(state.clockSeconds)?state.clockSeconds:Math.max(0,((state.day||1)-1)*60);state.hourlyLogIndex=Number.isFinite(state.hourlyLogIndex)?state.hourlyLogIndex:Math.floor(state.clockSeconds/2.5);state.lastSimulatedAt=Number.isFinite(state.lastSimulatedAt)?state.lastSimulatedAt:(state.lastSaved||Date.now());state.weather=state.weather||'晴れ';
 const regions=[{id:"north",name:"北方針葉樹林",type:"森林",x:30,y:25,w:220,h:150,moist:0.8,flora:90,parts:[0.3,0.08,0.13,0.17,0.18,0.08,0.06,0.04,0.03,0.03]},{id:"rock",name:"灰岩高地",type:"岩山",x:275,y:25,w:220,h:150,moist:0.35,flora:34,parts:[0.12,0.36,0.25,0.08,0.08,0.08,0.03,0.02,0.03,0.05]},{id:"plain",name:"中央草原",type:"草原",x:520,y:25,w:220,h:150,moist:0.54,flora:105,parts:[0.24,0.34,0.12,0.04,0.16,0.06,0.04,0.04,0.04,0.06]},{id:"marsh",name:"東部大湿地",type:"湿地",x:765,y:25,w:220,h:150,moist:0.95,flora:118,parts:[0.13,0.06,0.1,0.23,0.13,0.19,0.16,0.18,0.1,0.04]},{id:"south",name:"南方菌糸森林",type:"森林",x:1010,y:25,w:220,h:150,moist:0.88,flora:130,parts:[0.28,0.08,0.1,0.24,0.17,0.07,0.06,0.03,0.04,0.07]},{id:"cave",name:"黒底洞窟帯",type:"洞窟",x:1255,y:25,w:220,h:150,moist:0.68,flora:28,parts:[0.1,0.04,0.25,0.38,0.12,0.08,0.03,0.02,0.03,0.12]},{id:"westwood",name:"霧深い西方樹海",type:"森林",x:30,y:215,w:220,h:150,moist:0.91,flora:122,parts:[0.27,0.06,0.1,0.2,0.18,0.08,0.05,0.03,0.02,0.01]},{id:"redwaste",name:"赤砂荒野",type:"岩山",x:275,y:215,w:220,h:150,moist:0.19,flora:18,parts:[0.05,0.35,0.2,0.04,0.05,0.06,0.03,0.02,0.01,0.01]},{id:"frostplain",name:"白霜原野",type:"草原",x:520,y:215,w:220,h:150,moist:0.42,flora:48,parts:[0.16,0.22,0.12,0.1,0.12,0.1,0.05,0.04,0.03,0.02]},{id:"southdry",name:"南西乾燥林",type:"森林",x:765,y:215,w:220,h:150,moist:0.31,flora:52,parts:[0.16,0.19,0.12,0.08,0.12,0.08,0.06,0.04,0.03,0.02]},{id:"canyon",name:"西部裂谷",type:"岩山",x:1010,y:215,w:220,h:150,moist:0.27,flora:26,parts:[0.08,0.3,0.22,0.07,0.07,0.08,0.04,0.03,0.02,0.02]},{id:"tundra",name:"北東ツンドラ",type:"草原",x:1255,y:215,w:220,h:150,moist:0.38,flora:39,parts:[0.14,0.12,0.1,0.12,0.12,0.1,0.06,0.05,0.04,0.03]},{id:"bluebay",name:"蒼藻湾",type:"湿地",x:30,y:405,w:220,h:150,moist:0.98,flora:140,parts:[0.12,0.04,0.07,0.19,0.1,0.2,0.15,0.08,0.03,0.02]},{id:"floating",name:"浮島湿原",type:"湿地",x:275,y:405,w:220,h:150,moist:0.86,flora:105,parts:[0.14,0.06,0.08,0.18,0.12,0.16,0.12,0.08,0.04,0.02]},{id:"ashland",name:"火山灰台地",type:"岩山",x:520,y:405,w:220,h:150,moist:0.24,flora:31,parts:[0.06,0.26,0.24,0.12,0.08,0.08,0.05,0.04,0.02,0.02]},{id:"crystal",name:"地下水晶洞窟",type:"洞窟",x:765,y:405,w:220,h:150,moist:0.74,flora:22,parts:[0.07,0.03,0.2,0.34,0.12,0.1,0.05,0.04,0.03,0.02]},{id:"deepfungus",name:"菌糸深林",type:"森林",x:1010,y:405,w:220,h:150,moist:0.97,flora:155,parts:[0.24,0.03,0.08,0.22,0.2,0.12,0.06,0.03,0.01,0.01]},{id:"eastcliff",name:"東端断崖",type:"岩山",x:1255,y:405,w:220,h:150,moist:0.46,flora:42,parts:[0.09,0.27,0.2,0.1,0.08,0.08,0.05,0.04,0.03,0.02]},{id:"southeast",name:"南東大草原",type:"草原",x:30,y:595,w:220,h:150,moist:0.49,flora:115,parts:[0.2,0.28,0.13,0.06,0.16,0.07,0.04,0.03,0.02,0.01]},{id:"blackmud",name:"黒泥沼",type:"湿地",x:275,y:595,w:220,h:150,moist:0.99,flora:132,parts:[0.11,0.04,0.06,0.2,0.1,0.2,0.14,0.09,0.04,0.02]},{id:"treeisle",name:"孤立樹島",type:"森林",x:520,y:595,w:220,h:150,moist:0.83,flora:78,parts:[0.25,0.08,0.1,0.16,0.16,0.1,0.06,0.04,0.03,0.02]},{id:"glacier",name:"氷河洞窟",type:"洞窟",x:765,y:595,w:220,h:150,moist:0.58,flora:19,parts:[0.05,0.08,0.24,0.3,0.08,0.12,0.05,0.04,0.02,0.02]},{id:"ancientlake",name:"古代湖沼",type:"湿地",x:1010,y:595,w:220,h:150,moist:0.9,flora:126,parts:[0.15,0.05,0.07,0.18,0.11,0.18,0.13,0.08,0.03,0.02]},{id:"highmoor",name:"高層雲霧湿原",type:"湿地",x:1255,y:595,w:220,h:150,moist:0.93,flora:116,parts:[0.16,0.05,0.08,0.17,0.14,0.16,0.12,0.07,0.03,0.02]}];
 const expandedRegionSpecs=[
 ["mistfen","西霧の大湿原","湿地",.94,126],["amberwood","琥珀樹林","森林",.76,108],["sunscar","陽灼けの台地","岩山",.22,24],["windsteppe","風渡る長草原","草原",.46,92],["moonlake","月影湖","湿地",.97,138],["rootmaze","根脈迷宮林","森林",.9,146],
@@ -91,6 +91,42 @@ const expandedRegionSpecs=[
 const regionPartsByType={"森林":[.26,.08,.11,.17,.17,.08,.05,.03,.03,.02],"草原":[.18,.28,.15,.06,.14,.07,.04,.03,.03,.02],"湿地":[.12,.05,.08,.2,.12,.18,.13,.1,.04,.02],"岩山":[.08,.3,.22,.07,.08,.08,.04,.04,.03,.02],"洞窟":[.07,.04,.22,.32,.12,.1,.05,.04,.03,.01]};
 expandedRegionSpecs.forEach((v,i)=>regions.push({id:v[0],name:v[1],type:v[2],x:30+(i%6)*245,y:785+Math.floor(i/6)*190,w:220,h:150,moist:v[3],flora:v[4],parts:regionPartsByType[v[2]].slice()}));
 const regionNeighbors=Object.fromEntries(regions.map(r=>[r.id,regions.filter(o=>o.id!==r.id&&Math.abs(r.x-o.x)+Math.abs(r.y-o.y)<=245)]));
+function resourceGroup(sp){
+ const d=(sp.diet||'')+' '+(sp.role||'');
+ if(/残骸|腐植|枯死|菌類|菌糸/.test(d))return 'detritus';
+ if(/胞子|植物|草食|菌膜/.test(d))return 'vegetation';
+ if(/微細藻|浮遊有機物/.test(d))return 'aquatic';
+ return '';
+}
+function markRelationEvidence(type,a,b,region,amount=1){
+ if(!a||!b||a===b)return;
+ const ids=[a,b].sort(),key=type+'|'+ids.join('|'),pending=state.pendingRelations||(state.pendingRelations={});
+ const item=pending[key]||(pending[key]={type,a:ids[0],b:ids[1],events:0,regions:[]});
+ item.events+=Math.max(1,amount||1);if(region&&!item.regions.includes(region))item.regions.push(region);
+}
+function finalizeEcologicalRelations(day){
+ const pending=state.pendingRelations||{},records=state.relationships||(state.relationships={});
+ for(const [key,p] of Object.entries(pending)){
+  const rec=records[key]||(records[key]={type:p.type,a:p.a,b:p.b,days:0,evidence:0,regions:[],firstDay:day,lastDay:day,discovered:false});
+  rec.days++;rec.evidence+=p.events;rec.lastDay=day;rec.regions=[...new Set([...(rec.regions||[]),...(p.regions||[])])].slice(-12);
+  const threshold=p.type==='predation'?{days:2,evidence:4}:p.type==='competition'?{days:3,evidence:3}:{days:3,evidence:3};
+  if(!rec.discovered&&rec.days>=threshold.days&&rec.evidence>=threshold.evidence){
+   rec.discovered=true;
+   const a=speciesDefs.find(x=>x.id===rec.a)||plantDefs.find(x=>x.id===rec.a),b=speciesDefs.find(x=>x.id===rec.b)||plantDefs.find(x=>x.id===rec.b);
+   const names=(a?.name||rec.a)+' × '+(b?.name||rec.b),label=p.type==='predation'?'捕食関係':p.type==='competition'?'資源をめぐる競争関係':'相利的な共同関係';
+   const detail=names+'の関係を観測。'+(p.type==='predation'?'同じ地域で捕食と被食が繰り返し発生した。':p.type==='competition'?'同じ資源を利用し、資源制限による繁殖機会の低下が確認された。':'分解者による養分循環が植物の成長を支え、双方の生存基盤に関わる作用が確認された。')+' 主な観測地域：'+(rec.regions||[]).slice(0,4).join('・')+'。';
+   historyEvent('生態関係を発見：'+label,detail,'relationship');
+   if(!offlineFlag)streamLog('新しい生態関係を発見：'+label,'relationship', (rec.regions||[]).slice(0,3).join('・')||'複数地域',detail);
+  }
+ }
+ state.pendingRelations={};
+}
+function renderRelationships(){
+ const host=document.getElementById('relationshipList');if(!host)return;
+ const list=Object.values(state.relationships||{}).filter(x=>x.discovered).sort((a,b)=>b.lastDay-a.lastDay);
+ const labels={predation:'捕食・被食',competition:'資源をめぐる競争',cooperation:'相利的な共同関係'};
+ host.innerHTML=list.length?list.map(x=>{const a=speciesDefs.find(y=>y.id===x.a)||plantDefs.find(y=>y.id===x.a),b=speciesDefs.find(y=>y.id===x.b)||plantDefs.find(y=>y.id===x.b);return '<div class="card" style="margin:8px 0"><div class="row"><b>'+labels[x.type]+'</b><span class="tag">確認 '+x.days+'日</span></div><h3 style="margin:8px 0">'+(a?.name||x.a)+' × '+(b?.name||x.b)+'</h3><p class="small muted">観測地域：'+(x.regions||[]).join('・')+'</p><p class="small">観測証拠：'+fmt(x.evidence)+'件 · 初回 第'+x.firstDay+'日 · 最終 第'+x.lastDay+'日</p></div>'}).join(''):'<div class="empty">まだ関係は確認されていません。生物同士の接触と影響が蓄積すると、ここに記録されます。</div>';
+}
 function historyEvent(title,detail,kind='evolution'){state.history.unshift({day:state.day,title,detail,kind});state.history=state.history.slice(0,200);if(!offlineFlag)streamLog(title,kind==='extinction'?'ecology':'evolution','世界全域',detail)}
 function createAnimalVariety(parent){
  const list=kindDefs[parent.id]||(kindDefs[parent.id]=[]);
@@ -239,9 +275,9 @@ function simulateTick(dt=1,offline=false){
   const hourFraction=1/24;
   for(const s of speciesDefs){
    const n=Math.max(0,Math.floor(p[s.id]||0)),pref=r.parts[speciesDefs.indexOf(s)]||.03;
-   const food=s.role.includes('捕食者')?clamp(prey/Math.max(12,d.flora*.8),.04,1.3):clamp(d.flora/(s.food*48),.05,1.35);
+   const group=resourceGroup(s),peers=group?speciesDefs.filter(other=>other.id!==s.id&&resourceGroup(other)===group):[],peerPressure=peers.reduce((sum,other)=>sum+Math.max(0,p[other.id]||0),0),competition=peerPressure>0?clamp(peerPressure/(peerPressure+n+80)*.22,0,.18):0;if(competition>.025)for(const other of peers)if((p[other.id]||0)>15)markRelationEvidence('competition',s.id,other.id,r.name,1);const food=s.role.includes('捕食者')?clamp(prey/Math.max(12,d.flora*.8),.04,1.3):clamp(d.flora/(s.food*48),.05,1.35);
    const tr=state.traits[s.id]||(state.traits[s.id]={moisture:r.moist,temperature:18,defense:.5,flexibility:.5});const fit=clamp(1-Math.abs(d.moisture-tr.moisture)*1.35,.2,1)*clamp(1-Math.abs(state.temperature-tr.temperature)/34,.25,1),stress=Math.max(0,Math.abs(state.temperature-tr.temperature)/28);
-   const birthChance=clamp(s.rate*2.2*food*fit*(pref>.2?1:.42)*hourFraction,0,.2);
+   const birthChance=clamp(s.rate*2.2*food*fit*(1-competition)*(pref>.2?1:.42)*hourFraction,0,.2);
    const deathChance=clamp((.008+(1-food)*.025+stress*.009)*hourFraction,0,.2);
    // 個体数ぶんのループを廃止。期待値から集団単位で近似し、個体数が増えても1tickの計算量を一定に保つ。
    // 小数の出生・死亡期待値を地域×種族ごとに蓄積し、1匹分に達した時点で反映する。
@@ -259,22 +295,31 @@ function simulateTick(dt=1,offline=false){
    p[s.id]=Math.max(0,n-died+born);
   
   }
-  for(const plant of plantDefs){const count=Math.max(0,Math.floor(d.plants[plant.id]||0)),suit=clamp(1-Math.abs(d.moisture-plant.moist)*1.4,.08,1)*clamp(1-Math.abs(state.temperature-plant.temp)/32,.1,1);const growth=count*plant.rate*suit*hourFraction,loss=count*(.006+(1-suit)*.018)*hourFraction;d.plants[plant.id]=Math.max(0,count+Math.floor(growth)+(Math.random()<growth%1?1:0)-Math.floor(loss)-(Math.random()<loss%1?1:0));}
-  for(const hunter of [{id:'ambusher',rate:.12,label:'長脚の待伏種'},{id:'crown',rate:.08,label:'裂冠の追跡種'},{id:'glider',rate:.045,label:'薄翅の滑空種'}]){
-   const hunters=Math.max(0,Math.floor(p[hunter.id]||0)),preyCount=Math.max(0,Math.floor(p.skitter||0));
-   state.eventFractions=state.eventFractions||{};
-   const key=r.id+'_'+hunter.id+'_predation';
+  for(const plant of plantDefs){const count=Math.max(0,Math.floor(d.plants[plant.id]||0)),suit=clamp(1-Math.abs(d.moisture-plant.moist)*1.4,.08,1)*clamp(1-Math.abs(state.temperature-plant.temp)/32,.1,1);const decomposerCount=Math.max(0,Math.floor(p.manylimb||0))+Math.max(0,Math.floor(p.burrower||0)),nutrientBonus=clamp(decomposerCount/5000,0,.12),growth=count*plant.rate*suit*(1+nutrientBonus)*hourFraction,loss=count*(.006+(1-suit)*.018)*hourFraction;if(decomposerCount>0&&count>0)for(const decomposer of ['manylimb','burrower'])if((p[decomposer]||0)>0)markRelationEvidence('cooperation',decomposer,plant.id,r.name,1);d.plants[plant.id]=Math.max(0,count+Math.floor(growth)+(Math.random()<growth%1?1:0)-Math.floor(loss)-(Math.random()<loss%1?1:0));}
+  // 捕食対象は固定リストではなく、その地域に実際にいる小型一次消費者から毎時選ばれる。
+  const predators=speciesDefs.filter(x=>x.role.includes('捕食者'));
+  const preyPool=speciesDefs.filter(x=>x.role.includes('一次消費者')&&!x.role.includes('大型'));
+  for(const hunter of predators){
+   const hunters=Math.max(0,Math.floor(p[hunter.id]||0));if(hunters<1)continue;
+   const available=preyPool.map(prey=>({prey,count:Math.max(0,Math.floor(p[prey.id]||0))})).filter(x=>x.count>0);
+   if(!available.length)continue;
+   const weighted=available.map(x=>({...x,score:x.count*(x.prey.role.includes('小型')?1.5:1)*(x.prey.id==='filterer'&&r.type!=='湿地'?.35:1)}));
+   const totalWeight=weighted.reduce((sum,x)=>sum+x.score,0);if(totalWeight<=0)continue;
+   let roll=Math.random()*totalWeight,target=weighted[weighted.length-1];
+   for(const x of weighted){roll-=x.score;if(roll<=0){target=x;break;}}
+   const key=r.id+'_'+hunter.id+'_'+target.prey.id+'_predation';
    const acc=state.eventFractions[key]||(state.eventFractions[key]={value:0});
-   acc.value+=hunters*hunter.rate*hourFraction;
-   const eaten=Math.min(preyCount,Math.floor(acc.value));
-   acc.value-=eaten;
-   if(eaten>0){p.skitter-=eaten;if(!offlineFlag)state.predationSinceReport=(state.predationSinceReport||0)+eaten;}
+   const rate=hunter.role.includes('上位')?.075:.045;
+   acc.value+=hunters*rate*hourFraction*(target.prey.id==='filterer'&&r.type!=='湿地'?.2:1);
+   const eaten=Math.min(target.count,Math.floor(acc.value));
+   if(eaten>0){p[target.prey.id]-=eaten;acc.value-=eaten;markRelationEvidence('predation',hunter.id,target.prey.id,r.name,eaten);if(!offlineFlag)state.predationSinceReport=(state.predationSinceReport||0)+eaten;}
   }
   }
   migratePopulations();
  }
  syncRegionalTotals();
  if(state.day!==beforeDay){
+  finalizeEcologicalRelations(beforeDay);
   state.everPopulated=state.everPopulated||Object.fromEntries(speciesDefs.map(x=>[x.id,(state.populations[x.id]||0)>0]));
   state.extinct=state.extinct||{};
   for(const sp of speciesDefs){
@@ -415,7 +460,7 @@ function renderLogs(){
  if(state.logs.length===0&&!host.querySelector('.empty')){const empty=document.createElement('p');empty.className='empty';empty.textContent='観測を開始しています…';host.appendChild(empty)}
 }
 function appendLogRow(host,e){
- const kindLabel={weather:'環境',ecology:'生態',evolution:'進化'};
+ const kindLabel={weather:'環境',ecology:'生態',evolution:'進化',relationship:'関係'};
  const row=document.createElement('div');row.className='feed-line '+(e.type||'');
  const time=document.createElement('span');time.className='feed-time';time.textContent='第'+e.day+'日 · '+(e.clockSeconds!==undefined?clockAt(e.clockSeconds):'--:--');
  const kind=document.createElement('span');kind.className='feed-kind';kind.textContent=kindLabel[e.type]||'観測';
@@ -424,7 +469,7 @@ function appendLogRow(host,e){
  body.appendChild(title);body.appendChild(detail);row.appendChild(time);row.appendChild(kind);row.appendChild(body);host.appendChild(row);
 }
 function prependLogRow(host,e){
- const kindLabel={weather:'環境',ecology:'生態',evolution:'進化'};
+ const kindLabel={weather:'環境',ecology:'生態',evolution:'進化',relationship:'関係'};
  const row=document.createElement('div');row.className='feed-line '+(e.type||'');
  const time=document.createElement('span');time.className='feed-time';time.textContent='第'+e.day+'日 · '+(e.clockSeconds!==undefined?clockAt(e.clockSeconds):'--:--');
  const kind=document.createElement('span');kind.className='feed-kind';kind.textContent=kindLabel[e.type]||'観測';
@@ -449,6 +494,7 @@ function renderActive(){
  else if(active==='logs')renderLogs();
  else if(active==='species')renderSpecies();
  else if(active==='plants')renderPlants();
+ else if(active==='relations')renderRelationships();
  else if(active==='history')renderHistory();
 }
 function renderAll(){renderActive()}
