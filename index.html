@@ -315,8 +315,8 @@ function simulateTick(dt=1,offline=false){
    if(eaten>0){p[target.prey.id]-=eaten;acc.value-=eaten;markRelationEvidence('predation',hunter.id,target.prey.id,r.name,eaten);if(!offlineFlag)state.predationSinceReport=(state.predationSinceReport||0)+eaten;}
   }
   }
-  migratePopulations();
  }
+ if(populationHour)migratePopulations();
  syncRegionalTotals();
  if(state.day!==beforeDay){
   finalizeEcologicalRelations(beforeDay);
