@@ -1,5 +1,5 @@
 // XアカウントURLはここを変更してください（例: https://x.com/your_account）
-const X_ACCOUNT_URL = "https://x.com/";
+const X_ACCOUNT_URL = "https://x.com/Megrezai989";
 const xLink = document.getElementById("xLink");
 if (xLink) xLink.href = X_ACCOUNT_URL;
 
