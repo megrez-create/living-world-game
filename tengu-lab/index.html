@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1424">
+<title>えっへん天狗研究所</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="#home"><span class="brand-mark">天</span><span><small>IRIAM GIFT RESEARCH</small><strong>えっへん天狗研究所</strong></span></a>
+  <button class="menu-toggle" id="menuToggle" aria-label="メニュー">☰</button>
+  <nav id="nav">
+    <a href="#home" class="active">ホーム</a><a href="#practice">練習する</a><a href="#submit">動画を送る</a><a href="#data">検証データ</a><a href="#about">研究について</a>
+  </nav>
+</header>
+<main>
+<section id="home" class="page active">
+  <div class="hero"><div class="eyebrow">IRIAM GIFT / OBSERVATION PROJECT</div><h1>えっへん天狗の<br><em>ヒミツを解き明かす。</em></h1><p>ギフトを押している時間と、表示されるプライ度の関係を動画から検証する研究プロジェクトです。</p><div class="hero-actions"><a class="button primary" href="#submit">検証動画を送る <span>↗</span></a><a class="button secondary" href="#practice">練習してみる</a></div><div class="hero-note">MEASURE · COMPARE · VERIFY</div></div>
+  <div class="stats-grid"><article class="stat"><small>検証対象</small><strong>えっへん天狗</strong><span>IRIAM ギフト</span></article><article class="stat"><small>測定方針</small><strong>フレーム単位</strong><span>動画を丁寧に確認</span></article><article class="stat"><small>現在の状態</small><strong>データ収集中</strong><span>確定データのみ掲載</span></article></div>
+  <div class="section-heading"><span>01 / PURPOSE</span><h2>この研究の目的</h2></div><p class="body-copy">えっへん天狗のプライ度は、ギフトを押している時間に応じて変化するのか。集まった画面録画を確認し、操作時間と表示値の関係を調べます。推測だけで数値を決めず、確認できた動画だけを検証データに加えます。</p>
+</section>
+<section id="practice" class="page">
+  <div class="section-heading"><span>02 / PRACTICE</span><h2>押す時間を練習する</h2></div><p class="body-copy">ボタンを押している間の時間を計測します。これは操作練習用のタイマーで、IRIAM公式のギフト演出やプライ度を再現するものではありません。</p>
+  <div class="practice-card"><div class="timer-label">HOLD DURATION</div><div id="timer" class="timer">0.000<span>s</span></div><button id="holdButton" class="hold-button">長押しして計測</button><div id="holdStatus" class="hold-status">ボタンを押し続けて、離すと計測が止まります。</div><button id="resetTimer" class="text-button">リセット</button></div>
+</section>
+<section id="submit" class="page">
+  <div class="section-heading"><span>03 / SUBMISSION</span><h2>検証動画を送る</h2></div><p class="body-copy">検証に協力してくれる方は、以下の条件で画面録画を撮影し、研究所のXアカウントへDMで送ってください。</p>
+  <div class="rules"><h3>録画ルール</h3><ol><li><b>録画開始：</b>ギフトを押す前から</li><li><b>録画終了：</b>ギフトの演出がすべて終わるまで</li><li><b>動画数：</b>えっへん天狗1回につき動画1本</li><li><b>編集：</b>カット・倍速・加工をしない</li><li><b>送信時：</b>表示されたプライ度を伝える</li></ol></div>
+  <div class="notice"><strong>送信前にご確認ください</strong><p>動画に映る配信者名、コメント、ユーザー名などの情報を確認し、共有してよい動画だけを送ってください。第三者の映像を送る場合は、共有する許可を得てください。</p></div>
+  <a id="xLink" class="button primary x-button" href="https://x.com/" target="_blank" rel="noopener noreferrer">Xで動画を送る <span>↗</span></a><p class="small muted">※現在はXアカウントURLの設定待ちです。リンク先は後から変更できます。</p>
+</section>
+<section id="data" class="page">
+  <div class="section-heading"><span>04 / DATA</span><h2>検証データ</h2></div><p class="body-copy">動画から開始・終了のタイミングを確認し、確定した測定結果を掲載します。未確認の時間は推測で補いません。</p>
+  <div class="empty-state"><div class="empty-icon">⌁</div><h3>測定データを準備中</h3><p>現在、プライ度の確認例はありますが、押していた時間との対応が確定したデータはまだありません。検証が完了したものから公開します。</p></div>
+  <div class="score-chips"><span>確認済みの表示例</span><b>76</b><b>81</b><b>91</b><b>100</b></div>
+</section>
+<section id="about" class="page">
+  <div class="section-heading"><span>05 / ABOUT</span><h2>研究について</h2></div><div class="info-card"><h3>測定の考え方</h3><p>動画内の操作と演出を区別して記録します。ギフトを押した瞬間、天狗の登場、横を向き始める瞬間、演出終了をそれぞれ確認し、押下時間を演出全体の長さと混同しないようにします。</p></div><div class="info-card"><h3>データの扱い</h3><p>測定に必要な範囲だけを確認し、編集された動画や開始・終了が判別できない動画は確定データにしません。公開するのは検証に必要な数値と測定条件です。</p></div><div class="info-card"><h3>非公式の研究プロジェクト</h3><p>本サイトはファンによる独立した検証プロジェクトであり、IRIAM公式とは関係ありません。</p></div>
+</section>
+</main>
+<footer><span>えっへん天狗研究所</span><small>INDEPENDENT IRIAM GIFT RESEARCH</small></footer>
+<script src="./app.js"></script>
+</body></html>
